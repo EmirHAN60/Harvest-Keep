@@ -180,7 +180,8 @@ final class HUDNode: SKNode {
     private func present(_ text: String, color: UIColor) {
         for label in [toast, toastShadow] {
             label.text = text
-            label.fit(width: toastWidth)
+            // The pickaxe button needs its place on the right.
+            label.fit(width: releaseButton.isHidden ? toastWidth : toastWidth - 4 * Self.releaseRadius)
         }
         toast.fontColor = color
         toastRemaining = Self.toastSeconds

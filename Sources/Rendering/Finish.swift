@@ -90,8 +90,11 @@ extension Finish {
     }
 
     private static func context(_ width: Int, _ height: Int) -> CGContext? {
-        CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        // Everything is drawn at its own size, so smoothing would only cost time.
+        context?.interpolationQuality = .none
+        return context
     }
 }
 

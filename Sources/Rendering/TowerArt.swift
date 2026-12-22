@@ -26,6 +26,9 @@ enum TowerArt {
     /// How high above the ground the archer stands.
     static func platformHeight(tier: SkinTier) -> CGFloat { plan(tier).height }
 
+    static func basePicture(tier: SkinTier) -> Picture { Picture(key: "tower.base.\(tier.key)", finish: .building) { base(tier: tier) } }
+    static func frontPicture(tier: SkinTier) -> Picture { Picture(key: "tower.front.\(tier.key)", finish: .building) { front(tier: tier) } }
+
     // MARK: Back half
 
     /// Everything the archer stands in front of.

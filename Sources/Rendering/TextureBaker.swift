@@ -1,5 +1,13 @@
 import SpriteKit
 
+/// Something that can be baked: its cache key, its finish and how to draw it.
+@MainActor
+struct Picture {
+    let key: String
+    var finish: Finish?
+    let draw: @MainActor () -> SKNode
+}
+
 /// Flattens procedural shapes into textures once, so hundreds of sprites stay cheap to draw.
 @MainActor
 final class TextureBaker {
@@ -10,6 +18,14 @@ final class TextureBaker {
 
     private weak var view: SKView?
     private var cache: [String: Baked] = [:]
+    private var upcoming: [Picture] = []
+    private var pause: CGFloat = 0
+    /// Seconds between two pictures that are baked ahead.
+    private static let pauseSeconds: CGFloat = 0.4
+    #if DEBUG
+    private(set) var bakedCount = 0
+    private(set) var bakeSeconds = 0.0
+    #endif
 
     init(view: SKView) {
         self.view = view
@@ -21,6 +37,22 @@ final class TextureBaker {
         let sprite = SKSpriteNode(texture: baked.texture)
         sprite.anchorPoint = baked.anchor
         return sprite
+    }
+
+    func sprite(_ picture: Picture) -> SKSpriteNode { sprite(picture.key, finish: picture.finish, draw: picture.draw) }
+
+    func apply(_ picture: Picture, to sprite: SKSpriteNode) { apply(picture.key, to: sprite, finish: picture.finish, draw: picture.draw) }
+
+    /// Bakes these pictures one by one while the game runs, so nothing stutters when they are needed.
+    func prepare(_ pictures: [Picture]) { upcoming = pictures.filter { cache[$0.key] == nil } }
+
+    func update(_ dt: CGFloat) {
+        guard !upcoming.isEmpty else { return }
+        pause -= dt
+        guard pause <= 0 else { return }
+        pause = Self.pauseSeconds
+        let next = upcoming.removeFirst()
+        _ = baked(next.key, finish: next.finish, draw: next.draw)
     }
 
     /// Swaps the artwork of an existing sprite.
@@ -38,6 +70,13 @@ final class TextureBaker {
 
     private func baked(_ key: String, finish: Finish?, draw: @MainActor () -> SKNode) -> Baked {
         if let hit = cache[key] { return hit }
+        #if DEBUG
+        let start = ProcessInfo.processInfo.systemUptime
+        defer {
+            bakedCount += 1
+            bakeSeconds += ProcessInfo.processInfo.systemUptime - start
+        }
+        #endif
         let node = draw()
         let frame = node.calculateAccumulatedFrame()
         guard let texture = view?.texture(from: node), frame.width > 0, frame.height > 0 else {

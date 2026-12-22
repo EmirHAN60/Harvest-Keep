@@ -90,6 +90,18 @@ final class WorldNode: SKNode {
         selection.isHidden = true
         addChild(selection)
         addChild(effects)
+        prepareNextSkins()
+    }
+
+    /// Bakes the look of the next ten waves long before it appears.
+    private func prepareNextSkins() {
+        let tier = simulation.skinTier + 1, ally = SkinTier(index: tier, side: .ally)
+        var looks: [CharacterLook] = [.hero(tier: tier)]
+        for kind in UnitKind.allCases { looks.append(.unit(kind, tier: tier)) }
+        for kind in EnemyKind.allCases { looks.append(.enemy(kind, tier: tier)) }
+        var pictures: [Picture] = [TowerArt.basePicture(tier: ally), TowerArt.frontPicture(tier: ally)]
+        for look in looks { pictures += [look.torsoPicture, look.weaponPicture] }
+        baker.prepare(pictures)
     }
 
     @available(*, unavailable)
@@ -133,6 +145,7 @@ final class WorldNode: SKNode {
         updateGuide()
         updateSelection()
         updateCovers(dt)
+        baker.update(dt)
         castleKick = max(0, castleKick - dt * 5)
         castle.xScale = 1 + castleKick * 0.04
         castle.yScale = 1 - castleKick * 0.04
@@ -273,6 +286,7 @@ final class WorldNode: SKNode {
         sparkle(at: simulation.heroPosition)
         for unit in simulation.units { sparkle(at: unit.position) }
         village.upgradeTowers(skinTier: simulation.skinTier)
+        prepareNextSkins()
         for tower in simulation.towers { sparkle(at: tower.position) }
     }
 

@@ -64,25 +64,24 @@ sleep 58
 shot 02-wave-4
 check_running "normal run"
 
-stage() { local name=$1 wave=$2 castle=$3; shift 3; start -demo -demoWave "$wave" -demoCastle "$castle" "$@"; sleep 10; shot "$name"; check_running "$name"; }
+stage() { local name=$1 wave=$2 castle=$3; shift 3; start -demo -demoWave "$wave" -demoCastle "$castle" "$@"; sleep 14; shot "$name"; check_running "$name"; }
 stage 03-wave-8-castle-3 8 3
 stage 04-wave-11-castle-4 11 4 -demoVillage 1
 stage 05-wave-21-castle-5 21 5 -demoVillage 3
 stage 09-rain-wave-31 31 6 -demoVillage 3 -demoRain
-stage 22-wave-41-castle-6 41 6 -demoVillage 3
 stage 18-rain-wave-1 1 1 -demoRain
 stage 20-attack 14 4 -demoVillage 2 -demoAttack
 stage 21-controlling 14 4 -demoVillage 2 -demoControl
-start -demo -demoWave 10 -demoCastle 3 -demoVillage 1; sleep 3; shot 19-boss-summon; sleep 6; shot 19-boss
+start -demo -demoWave 10 -demoCastle 3 -demoVillage 1; sleep 6; shot 19-boss-summon; sleep 6; shot 19-boss
 stage 06-wave-31-castle-6 31 6
-stage 07-wave-41-castle-6 41 6
-start -demo -demoCastle 2; sleep 4; shot 08-castle-2
+stage 07-wave-41-castle-6 41 6 -demoVillage 3
+start -demo -demoCastle 2; sleep 10; shot 08-castle-2
 
 start -demo -demoShop; sleep 8; shot 10-shop
-start -demo -demoSkill frost; sleep 5; shot 11-skill
+start -demo -demoSkill frost; sleep 12; shot 11-skill
 start -demoLoss -demoLastStand; sleep 40; shot 12-last-stand
 start -demoLoss; sleep 50; shot 13-game-over
-start -demo -demoWave 11 -demoCastle 4 -AppleLanguages "(tr)" -AppleLocale tr_TR; sleep 8; shot 14-turkish
+start -demo -demoWave 11 -demoCastle 4 -AppleLanguages "(tr)" -AppleLocale tr_TR; sleep 14; shot 14-turkish
 start -demoLoss -demoLastStand -AppleLanguages "(tr)" -AppleLocale tr_TR; sleep 40; shot 15-last-stand-turkish
 check_running "cards"
 

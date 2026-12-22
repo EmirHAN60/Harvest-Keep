@@ -147,13 +147,21 @@ final class GroundNode: SKNode {
             return start + curve[2] * (3 * t * t * u) + curve[3] * (t * t * t)
         }
         let steps = 40
-        let rows: [(center: Vec2, across: Vec2)] = (0...steps).map { index in
-            let t = Double(index) / Double(steps)
-            let along = (center(min(1, t + 0.01)) - center(max(0, t - 0.01))).normalized
+        func direction(_ t: Double) -> Vec2 { (center(min(1, t + 0.01)) - center(max(0, t - 0.01))).normalized }
+        let rows: [(center: Vec2, across: Vec2, turn: Double, inner: Double)] = (0...steps).map { index in
+            let t = Double(index) / Double(steps), along = direction(t)
             // The road narrows a little towards the gate.
-            return (center(t), Vec2(-along.y, along.x) * (0.95 - 0.35 * t))
+            let half = 0.95 - 0.35 * t
+            // The inside of the bend is narrower where it is tight, so the slabs never run into each other.
+            let before = direction(max(0, t - 0.02)), after = direction(min(1, t + 0.02))
+            let turn = before.x * after.y - before.y * after.x
+            let radius = (center(min(1, t + 0.02)) - center(max(0, t - 0.02))).length / max(abs(turn), 0.0001)
+            return (center(t), Vec2(-along.y, along.x) * half, turn, min(1, max(0.3, radius - 0.12) / (1.3 * half)))
         }
-        func spot(_ row: Int, _ side: Double) -> CGPoint { IsoProjection.point(rows[row].center + rows[row].across * side) }
+        func spot(_ row: Int, _ side: Double) -> CGPoint {
+            let place = rows[row]
+            return IsoProjection.point(place.center + place.across * (side * place.turn > 0 ? side * place.inner : side))
+        }
         func ribbon(_ side: Double, drop: CGFloat = 0, _ color: UIColor) -> SKNode {
             let edge = (0...steps).map { spot($0, -side) } + (0...steps).reversed().map { spot($0, side) }
             return Shape.polygon(edge.map { CGPoint(x: $0.x, y: $0.y - drop) }, fill: color)

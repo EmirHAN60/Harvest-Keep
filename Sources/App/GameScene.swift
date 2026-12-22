@@ -1,3 +1,4 @@
+import os
 import SpriteKit
 
 /// Connects input, simulation and presentation. Owns the run lifecycle.
@@ -117,6 +118,8 @@ final class GameScene: SKScene {
         hud?.update(0, simulation: simulation, gems: services.profile.gems)
         updateCamera(0)
         #if DEBUG
+        Logger(subsystem: "HarvestKeep", category: "art")
+            .info("Baked \(baker.bakedCount) pictures in \(baker.bakeSeconds, format: .fixed(precision: 2)) s")
         if demo?.opensShop == true { openShop() }
         if let skill = demo?.explainedSkill { explain(skill) }
         #endif

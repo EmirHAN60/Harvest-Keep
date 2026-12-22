@@ -38,8 +38,8 @@ final class CharacterNode: SKNode {
             leg.position = CGPoint(x: x, y: 12)
             return leg
         }
-        torso = baker.sprite("torso.\(look.name).\(look.tier.key)", finish: .figure) { look.drawTorso() }
-        weapon = baker.sprite("weapon.\(look.weapon.rawValue).\(look.tier.key)", finish: .figure) { look.drawWeapon() }
+        torso = baker.sprite(look.torsoPicture)
+        weapon = baker.sprite(look.weaponPicture)
         let isGlowingSkin = look.tier.art >= 1
         glow = Shape.soft(width: 74 * look.scale, height: 84 * look.scale, color: isGlowingSkin ? look.tier.trim : (team?.color ?? Theme.coin),
                           at: CGPoint(x: 0, y: 26 * look.scale))

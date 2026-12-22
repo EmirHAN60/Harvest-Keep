@@ -44,10 +44,10 @@ final class TowerNode: SKNode {
     /// Changes the tower and its archer to the look of this tier.
     func show(tier: SkinTier) {
         let look = CharacterLook.unit(.archer, tier: tier.index)
-        baker.apply("tower.base.\(tier.key)", to: base, finish: .building) { TowerArt.base(tier: tier) }
-        baker.apply("tower.front.\(tier.key)", to: front, finish: .building) { TowerArt.front(tier: tier) }
-        baker.apply("torso.\(look.name).\(tier.key)", to: torso, finish: .figure) { look.drawTorso() }
-        baker.apply("weapon.\(look.weapon.rawValue).\(tier.key)", to: weapon, finish: .figure) { look.drawWeapon() }
+        baker.apply(TowerArt.basePicture(tier: tier), to: base)
+        baker.apply(TowerArt.frontPicture(tier: tier), to: front)
+        baker.apply(look.torsoPicture, to: torso)
+        baker.apply(look.weaponPicture, to: weapon)
         archer.position.y = TowerArt.platformHeight(tier: tier) + 1
         popRemaining = Self.popSeconds
         pose()

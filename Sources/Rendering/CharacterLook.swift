@@ -78,6 +78,10 @@ struct CharacterLook {
 
 @MainActor
 extension CharacterLook {
+    /// The baked pictures of one character, shared by everyone who looks the same.
+    var torsoPicture: Picture { Picture(key: "torso.\(name).\(tier.key)", finish: .figure) { drawTorso() } }
+    var weaponPicture: Picture { Picture(key: "weapon.\(weapon.rawValue).\(tier.key)", finish: .figure) { drawWeapon() } }
+
     /// Feet are at 0, the hips at 12, the shoulders at 29. Clothes have folds, a belt and a shaded side.
     func drawTorso() -> SKNode {
         var parts: [SKNode] = []
