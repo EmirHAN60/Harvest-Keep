@@ -21,10 +21,20 @@ jobs:
           "$RUNNER_TEMP/checks"
 
   simulator:
-    runs-on: macos-26
-    timeout-minutes: 40
+    # GitHub sometimes has no free Mac of one kind, so ask for several and use whichever starts.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+
+      - name: Use the newest Xcode 26
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
 
       - name: Build
         run: |
@@ -46,7 +56,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.os }}
           path: |
             ${{ runner.temp }}/shots
             ${{ runner.temp }}/build.log
