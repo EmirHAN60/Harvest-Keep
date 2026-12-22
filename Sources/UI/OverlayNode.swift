@@ -51,10 +51,10 @@ final class OverlayNode: SKNode {
 
     /// `point` is in the overlay's own coordinates.
     func action(at point: CGPoint) -> CardAction? {
-        let point = CGPoint(x: point.x - card.position.x, y: point.y - card.position.y)
+        let local = CGPoint(x: point.x - card.position.x, y: point.y - card.position.y)
         let hit = targets.last { target in
-            abs(point.x - target.node.position.x) <= target.size.width / 2 + 4
-                && abs(point.y - target.node.position.y) <= target.size.height / 2 + 4
+            abs(local.x - target.node.position.x) <= target.size.width / 2 + 4
+                && abs(local.y - target.node.position.y) <= target.size.height / 2 + 4
         }
         return hit?.action ?? defaultAction
     }

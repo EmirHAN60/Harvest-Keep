@@ -135,8 +135,9 @@ final class GroundNode: SKNode {
             let t = Double(index) / 20
             // A quadratic curve that swings out in front of the gate.
             let start = config.path.start, bend = config.path.bend, gate = config.path.end
-            let center = start * ((1 - t) * (1 - t)) + bend * (2 * t * (1 - t)) + gate * (t * t)
-            let ahead = ((bend - start) * (1 - t) + (gate - bend) * t).normalized
+            let toBend = start + (bend - start) * t, toGate = bend + (gate - bend) * t
+            let center = toBend + (toGate - toBend) * t
+            let ahead = (toGate - toBend).normalized
             for (lane, offset) in [-0.62, 0.0, 0.62].enumerated() {
                 let jitter = Double((index * 7 + lane * 5) % 5) * 0.035 - 0.07
                 let spot = IsoProjection.point(center + Vec2(-ahead.y, ahead.x) * (offset + jitter) + ahead * (Double(lane % 2) * 0.16))
@@ -151,8 +152,9 @@ final class GroundNode: SKNode {
 
     /// Water that collects on rainy evenings and mirrors the sky.
     private func placePuddles() {
-        for (ground, size) in [(Vec2(8.2, 5.2), CGFloat(1.0)), (Vec2(6.0, 4.6), 0.8), (Vec2(10.6, 9.6), 0.9), (Vec2(8.9, 12.9), 1.1), (Vec2(12.0, 7.2), 0.7),
-                               (Vec2(4.6, 2.0), 0.9), (Vec2(16.4, 9.2), 1.0), (Vec2(10.4, 14.2), 0.8)] {
+        let spots: [(Vec2, CGFloat)] = [(Vec2(8.2, 5.2), 1), (Vec2(6.0, 4.6), 0.8), (Vec2(10.6, 9.6), 0.9), (Vec2(8.9, 12.9), 1.1), (Vec2(12.0, 7.2), 0.7),
+                               (Vec2(4.6, 2.0), 0.9), (Vec2(16.4, 9.2), 1.0), (Vec2(10.4, 14.2), 0.8)]
+        for (ground, size) in spots {
             let puddle = Shape.group([
                 Shape.ellipse(width: 74 * size, height: 34 * size, fill: Theme.puddle.withAlphaComponent(0.34)),
                 Shape.ellipse(width: 44 * size, height: 15 * size, fill: Theme.puddle.withAlphaComponent(0.42), at: CGPoint(x: -6 * size, y: 4 * size)),
