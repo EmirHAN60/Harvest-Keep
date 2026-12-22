@@ -71,6 +71,14 @@ enum SpriteFactory {
         ])
     }
 
+    static func flask() -> SKNode {
+        Shape.group([
+            Shape.soft(width: 34, height: 34, color: Theme.potion, alpha: 0.6),
+            Shape.roundedRect(CGRect(x: -2.5, y: 4, width: 5, height: 9), radius: 1.5, fill: Theme.machineAccent),
+            Shape.ellipse(width: 15, height: 15, fill: Theme.potion)
+        ])
+    }
+
     static func coin() -> SKNode {
         Shape.group([
             Shape.ellipse(width: 18, height: 18, fill: Theme.coinDark),
@@ -93,6 +101,19 @@ enum SpriteFactory {
         shape.strokeColor = .clear
         shape.lineWidth = 0
         return shape
+    }
+
+    /// Marks the soldier the player steers: a bright ring on the ground and a pointer overhead.
+    static func selection() -> SKNode {
+        let ring = Shape.ellipse(width: 54, height: 28, fill: Theme.guide.withAlphaComponent(0.35))
+        ring.strokeColor = .white
+        ring.lineWidth = 3
+        let pointer = Shape.polygon([CGPoint(x: -9, y: 78), CGPoint(x: 9, y: 78), CGPoint(x: 0, y: 65)], fill: Theme.guide, stroke: .white, lineWidth: 2)
+        pointer.zPosition = 6
+        let node = SKNode()
+        node.addChild(ring)
+        node.addChild(pointer)
+        return node
     }
 
     static func guideArrow() -> SKNode {
@@ -201,6 +222,64 @@ enum SpriteFactory {
             Shape.ellipse(width: 24, height: 24, fill: UIColor(hex: 0x5B3A33)),
             Shape.ellipse(width: 10, height: 8, fill: Theme.warning, at: CGPoint(x: -3, y: 2))
         ])
+    }
+
+    // MARK: Village
+
+    static func cottage(_ variant: Int) -> SKNode {
+        let roof = variant == 0 ? Theme.bundleBand : Theme.roof
+        func wall(_ u: Double, _ z: CGFloat) -> CGPoint { IsoProjection.point(Vec2(u, 0.5), height: z) }
+        func ridge(_ x: Double, _ y: Double, _ z: CGFloat) -> CGPoint { IsoProjection.point(Vec2(x, y), height: z) }
+        return Shape.group([
+            Shape.soft(width: 122, height: 68),
+            Shape.box(size: Vec2(1.36, 1.1), height: 5, color: Theme.rock),
+            Shape.box(size: Vec2(1.24, 1.0), height: 26, base: 5, color: Theme.machineAccent),
+            Shape.polygon([wall(-0.18, 5), wall(0.14, 5), wall(0.14, 24), wall(-0.18, 24)], fill: Theme.door),
+            Shape.polygon([wall(0.28, 14), wall(0.5, 14), wall(0.5, 24), wall(0.28, 24)], fill: Theme.windowLit),
+            Shape.polygon([ridge(0.72, 0.62, 29), ridge(0.72, -0.62, 29), ridge(0.72, 0, 56)], fill: Theme.machineAccent.shaded(0.75)),
+            Shape.polygon([ridge(-0.72, 0.62, 28), ridge(0.72, 0.62, 28), ridge(0.72, 0, 57), ridge(-0.72, 0, 57)], fill: roof),
+            Shape.line([ridge(-0.72, 0, 57), ridge(0.72, 0, 57)], color: roof.shaded(1.25), width: 3)
+        ])
+    }
+
+    static func well() -> SKNode {
+        Shape.group([
+            Shape.soft(width: 60, height: 34),
+            Shape.box(size: Vec2(0.62, 0.62), height: 13, color: Theme.stone),
+            Shape.ellipse(width: 22, height: 12, fill: Theme.water.shaded(0.8), at: CGPoint(x: 0, y: 13)),
+            Shape.line([CGPoint(x: -15, y: 8), CGPoint(x: -15, y: 36)], color: Theme.wood, width: 3),
+            Shape.line([CGPoint(x: 15, y: 8), CGPoint(x: 15, y: 36)], color: Theme.wood, width: 3),
+            Shape.polygon([CGPoint(x: -22, y: 34), CGPoint(x: 22, y: 34), CGPoint(x: 0, y: 48)], fill: Theme.bundleBand)
+        ])
+    }
+
+    static func watchtower() -> SKNode {
+        Shape.group([
+            Shape.soft(width: 84, height: 48),
+            Shape.box(size: Vec2(0.8, 0.8), height: 58, color: Theme.stone),
+            Shape.box(size: Vec2(1.02, 1.02), height: 8, base: 58, color: Theme.stone.shaded(1.08)),
+            Shape.roundedRect(CGRect(x: -15, y: 34, width: 6, height: 13), radius: 3, fill: Theme.windowLit),
+            Shape.roundedRect(CGRect(x: 9, y: 34, width: 6, height: 13), radius: 3, fill: Theme.windowLit),
+            Shape.polygon([CGPoint(x: -34, y: 66), CGPoint(x: 0, y: 50), CGPoint(x: 0, y: 98)], fill: Theme.roof),
+            Shape.polygon([CGPoint(x: 0, y: 50), CGPoint(x: 34, y: 66), CGPoint(x: 0, y: 98)], fill: Theme.roof.shaded(0.74))
+        ])
+    }
+
+    /// One piece of the wall around the village. Level 1 is timber, higher levels are stone.
+    static func wall(level: Int) -> SKNode {
+        if level == 1 {
+            return Shape.group([-0.18, 0.0, 0.18].map { offset -> SKNode in
+                let foot = IsoProjection.point(Vec2(offset, -offset))
+                return Shape.polygon([
+                    CGPoint(x: foot.x - 5, y: foot.y), CGPoint(x: foot.x + 5, y: foot.y), CGPoint(x: foot.x + 5, y: foot.y + 20),
+                    CGPoint(x: foot.x, y: foot.y + 27), CGPoint(x: foot.x - 5, y: foot.y + 20)
+                ], fill: Theme.trunk.shaded(1.15), stroke: Theme.trunk.shaded(0.7), lineWidth: 1)
+            })
+        }
+        let height: CGFloat = level == 2 ? 24 : 32
+        var parts = [Shape.box(size: Vec2(0.56, 0.56), height: height, color: Theme.stone)]
+        if level >= 3 { parts.append(Shape.box(size: Vec2(0.3, 0.3), height: 8, base: height, color: Theme.stone.shaded(1.08))) }
+        return Shape.group(parts)
     }
 
     /// Protective dome drawn over the castle.

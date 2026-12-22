@@ -7,6 +7,7 @@ final class PlayerProfile {
         var gems = 0
         var best = 0
         var hasWelcomeGift = false
+        var isMuted = false
         var knownSkills: Set<SkillKind> = []
         /// Gems granted per App Store transaction, so nothing is ever paid out twice.
         var credited: [String: Int] = [:]
@@ -20,6 +21,7 @@ final class PlayerProfile {
             gems = try values.decodeIfPresent(Int.self, forKey: .gems) ?? 0
             best = try values.decodeIfPresent(Int.self, forKey: .best) ?? 0
             hasWelcomeGift = try values.decodeIfPresent(Bool.self, forKey: .hasWelcomeGift) ?? false
+            isMuted = try values.decodeIfPresent(Bool.self, forKey: .isMuted) ?? false
             knownSkills = try values.decodeIfPresent(Set<SkillKind>.self, forKey: .knownSkills) ?? []
             credited = try values.decodeIfPresent([String: Int].self, forKey: .credited) ?? [:]
             refunded = try values.decodeIfPresent(Set<String>.self, forKey: .refunded) ?? []
@@ -46,6 +48,14 @@ final class PlayerProfile {
         state.best = score
         save()
         return true
+    }
+
+    var isMuted: Bool {
+        get { state.isMuted }
+        set {
+            state.isMuted = newValue
+            save()
+        }
     }
 
     // MARK: Gems

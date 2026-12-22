@@ -2,8 +2,8 @@ import SpriteKit
 
 /// Describes how a character is drawn. Add a case or change colors to reskin the cast.
 struct CharacterLook {
-    enum Headgear: String { case strawHat, helmet, hood, plume, horns, spikes }
-    enum Weapon: String { case sickle, fork, bow, sword, club, dagger }
+    enum Headgear: String { case strawHat, helmet, hood, plume, goggles, veil, horns, spikes, crown }
+    enum Weapon: String { case sickle, fork, bow, sword, flask, staff, club, dagger, maul }
 
     let name: String
     let body: UIColor
@@ -41,6 +41,12 @@ struct CharacterLook {
         case .guardian:
             return CharacterLook(name: kind.rawValue, body: 0x8D99AE, skin: Theme.skin,
                                  headgear: .plume, weapon: .sword, scale: 1.3, tier: skinTier)
+        case .alchemist:
+            return CharacterLook(name: kind.rawValue, body: 0xD97B3A, skin: Theme.skin,
+                                 headgear: .goggles, weapon: .flask, scale: 0.98, tier: skinTier)
+        case .healer:
+            return CharacterLook(name: kind.rawValue, body: 0xF2EBDD, skin: Theme.skin,
+                                 headgear: .veil, weapon: .staff, scale: 0.98, tier: skinTier)
         }
     }
 
@@ -56,6 +62,9 @@ struct CharacterLook {
         case .brute:
             return CharacterLook(name: kind.rawValue, body: 0x5A1E3C, skin: UIColor(hex: 0xB0476B),
                                  headgear: .horns, weapon: .club, scale: 1.65, tier: skinTier)
+        case .boss:
+            return CharacterLook(name: kind.rawValue, body: 0x38204F, skin: UIColor(hex: 0x9C5FC4),
+                                 headgear: .crown, weapon: .maul, scale: 2.45, tier: skinTier)
         }
     }
 
@@ -80,6 +89,7 @@ extension CharacterLook {
                 CGPoint(x: -3, y: 25), CGPoint(x: -9, y: 24), CGPoint(x: -20, y: 5), CGPoint(x: -13, y: 7), CGPoint(x: -8, y: 3), CGPoint(x: -3, y: 7)
             ], fill: cape))
         }
+        parts += drawGear()
         parts += [
             Shape.roundedRect(CGRect(x: -9, y: 7, width: 18, height: 19), radius: 7, fill: body),
             Shape.roundedRect(CGRect(x: -9, y: 7, width: 7, height: 19), radius: 3.5, fill: body.shaded(0.82)),
@@ -101,6 +111,31 @@ extension CharacterLook {
         parts += drawHeadgear()
         if tier.hasCrest { parts.append(drawCrest()) }
         return Shape.group(parts)
+    }
+
+    /// Things worn behind the body that give some characters their own outline.
+    private func drawGear() -> [SKNode] {
+        switch headgear {
+        case .goggles:
+            // A barrel of ingredients on the back.
+            return [
+                Shape.roundedRect(CGRect(x: -20, y: 7, width: 15, height: 22), radius: 5, fill: Theme.trunk),
+                Shape.roundedRect(CGRect(x: -20, y: 12, width: 15, height: 2.5), radius: 1, fill: tier.metal),
+                Shape.roundedRect(CGRect(x: -20, y: 22, width: 15, height: 2.5), radius: 1, fill: tier.metal),
+                Shape.ellipse(width: 9, height: 9, fill: Theme.potion, at: CGPoint(x: -13, y: 31))
+            ]
+        case .veil:
+            // A long robe down to the feet.
+            return [Shape.polygon([CGPoint(x: -7, y: 20), CGPoint(x: 7, y: 20), CGPoint(x: 14, y: 0), CGPoint(x: -14, y: 0)], fill: body.shaded(0.9))]
+        case .crown:
+            // Spiked shoulders.
+            return [-1, 1].map { (side: CGFloat) in
+                Shape.polygon([CGPoint(x: side * 4, y: 27), CGPoint(x: side * 12, y: 34), CGPoint(x: side * 14, y: 27),
+                               CGPoint(x: side * 21, y: 30), CGPoint(x: side * 16, y: 17), CGPoint(x: side * 6, y: 15)], fill: tier.metal.shaded(0.8))
+            }
+        default:
+            return []
+        }
     }
 
     private func drawWings() -> [SKNode] {
@@ -169,6 +204,26 @@ extension CharacterLook {
             ])
         case .club:
             return Shape.polygon([CGPoint(x: -2, y: -4), CGPoint(x: 2, y: -4), CGPoint(x: 5, y: 17), CGPoint(x: 0, y: 21), CGPoint(x: -5, y: 17)], fill: tier.art == 0 ? Theme.wood : tier.metal)
+        case .flask:
+            return Shape.group([
+                Shape.soft(width: 26, height: 26, color: Theme.potion, alpha: 0.5, at: CGPoint(x: 0, y: 6)),
+                Shape.roundedRect(CGRect(x: -2.5, y: 9, width: 5, height: 9), radius: 1.5, fill: Theme.machineAccent),
+                Shape.ellipse(width: 15, height: 15, fill: Theme.potion, at: CGPoint(x: 0, y: 5)),
+                Shape.ellipse(width: 4, height: 5, fill: UIColor.white.withAlphaComponent(0.8), at: CGPoint(x: -3, y: 8))
+            ])
+        case .staff:
+            return Shape.group([
+                Shape.line([CGPoint(x: 0, y: -14), CGPoint(x: 0, y: 25)], color: tier.art == 0 ? Theme.wood : tier.metal, width: 3),
+                Shape.soft(width: 30, height: 30, color: Theme.positive, alpha: 0.65, at: CGPoint(x: 0, y: 30)),
+                Shape.roundedRect(CGRect(x: -2, y: 23, width: 4, height: 14), radius: 1.5, fill: Theme.positive),
+                Shape.roundedRect(CGRect(x: -7, y: 28, width: 14, height: 4), radius: 1.5, fill: Theme.positive)
+            ])
+        case .maul:
+            return Shape.group([
+                Shape.line([CGPoint(x: 0, y: -8), CGPoint(x: 0, y: 22)], color: Theme.wood, width: 4),
+                Shape.roundedRect(CGRect(x: -11, y: 17, width: 22, height: 13), radius: 3, fill: tier.metal.shaded(0.75)),
+                Shape.roundedRect(CGRect(x: -11, y: 22, width: 22, height: 3), radius: 1, fill: tier.trim)
+            ])
         case .dagger:
             return Shape.polygon([CGPoint(x: -2, y: 0), CGPoint(x: 2, y: 0), CGPoint(x: 0, y: 14)], fill: tier.metal)
         }
@@ -191,6 +246,29 @@ extension CharacterLook {
                 Shape.ellipse(width: 8, height: 16, fill: tier.art == 0 ? Theme.roof : tier.trim, at: CGPoint(x: -5, y: 48)),
                 Shape.roundedRect(CGRect(x: -12, y: 35, width: 24, height: 11), radius: 5, fill: tier.metal),
                 Shape.roundedRect(CGRect(x: 6, y: 8, width: 11, height: 17), radius: 4, fill: Theme.roof, stroke: tier.metal, lineWidth: 2)
+            ]
+        case .goggles:
+            return [
+                Shape.roundedRect(CGRect(x: -11, y: 35, width: 22, height: 11), radius: 6, fill: Theme.trunk),
+                Shape.roundedRect(CGRect(x: -11, y: 35, width: 22, height: 3.5), radius: 1, fill: tier.trim),
+                Shape.ellipse(width: 9, height: 9, fill: tier.metal, at: CGPoint(x: 0, y: 40)),
+                Shape.ellipse(width: 9, height: 9, fill: tier.metal, at: CGPoint(x: 8, y: 40)),
+                Shape.ellipse(width: 6, height: 6, fill: Theme.gem, at: CGPoint(x: 0, y: 40)),
+                Shape.ellipse(width: 6, height: 6, fill: Theme.gem, at: CGPoint(x: 8, y: 40))
+            ]
+        case .veil:
+            return [
+                Shape.polygon([CGPoint(x: -4, y: 43), CGPoint(x: -12, y: 38), CGPoint(x: -15, y: 20), CGPoint(x: -8, y: 24), CGPoint(x: -5, y: 34)], fill: body),
+                Shape.roundedRect(CGRect(x: -11, y: 36, width: 21, height: 8), radius: 4, fill: body),
+                Shape.roundedRect(CGRect(x: 1, y: 38, width: 7, height: 2.4), radius: 1, fill: Theme.positive),
+                Shape.roundedRect(CGRect(x: 3.3, y: 35.7, width: 2.4, height: 7), radius: 1, fill: Theme.positive)
+            ]
+        case .crown:
+            return [
+                Shape.polygon([CGPoint(x: -9, y: 36), CGPoint(x: -3, y: 42), CGPoint(x: -14, y: 47), CGPoint(x: -19, y: 57), CGPoint(x: -19, y: 44)], fill: Theme.machineAccent),
+                Shape.polygon([CGPoint(x: 9, y: 36), CGPoint(x: 3, y: 42), CGPoint(x: 14, y: 47), CGPoint(x: 19, y: 57), CGPoint(x: 19, y: 44)], fill: Theme.machineAccent),
+                Shape.polygon([CGPoint(x: -9, y: 38), CGPoint(x: -9, y: 47), CGPoint(x: -4, y: 43), CGPoint(x: 0, y: 50), CGPoint(x: 4, y: 43),
+                               CGPoint(x: 9, y: 47), CGPoint(x: 9, y: 38)], fill: Theme.coin)
             ]
         case .horns:
             return [

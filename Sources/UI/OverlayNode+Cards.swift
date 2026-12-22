@@ -9,37 +9,47 @@ extension OverlayNode {
         let wave: Int
     }
 
-    static func gameOver(size: CGSize, results: Results, gems: Int) -> OverlayNode {
-        let overlay = OverlayNode(size: size, defaultAction: .replay)
-        overlay.addPanel(height: 380)
+    /// `canContinue` adds the video that brings the castle back.
+    static func gameOver(size: CGSize, results: Results, gems: Int, canContinue: Bool) -> OverlayNode {
+        let overlay = OverlayNode(size: size, defaultAction: canContinue ? nil : .replay)
+        overlay.addPanel(height: canContinue ? 434 : 380, centerY: canContinue ? -27 : 0)
+        overlay.card.position.y = canContinue ? 27 : 0
         overlay.addLine(L10n.gameOver, size: 30, at: CGPoint(x: 0, y: 146))
         overlay.addLine(L10n.wave(results.wave), size: 15, at: CGPoint(x: 0, y: 114), color: Theme.textDim)
         overlay.addLine(L10n.score, size: 14, at: CGPoint(x: 0, y: 78), color: Theme.textDim)
         overlay.addLine(results.score.formatted(), size: 58, at: CGPoint(x: 0, y: 38))
         overlay.addLine(results.isNewBest ? L10n.newBest : L10n.best(results.best), size: 18, at: CGPoint(x: 0, y: -8),
                         color: results.isNewBest ? Theme.coin : Theme.textDim)
-        overlay.addMainButton(L10n.replay, at: CGPoint(x: 0, y: -74), icon: IconFactory.replay(), action: .replay)
-        overlay.addWallet(gems, at: CGPoint(x: 0, y: -145))
+        if canContinue {
+            overlay.addMainButton(L10n.continueRun, at: CGPoint(x: 0, y: -74), icon: IconFactory.play(), color: Theme.coinDark, action: .watchVideo(.continueRun))
+            overlay.addSmallButton(L10n.replay, at: CGPoint(x: 0, y: -142), width: 200, action: .replay)
+            overlay.addWallet(gems, at: CGPoint(x: 0, y: -196))
+        } else {
+            overlay.addMainButton(L10n.replay, at: CGPoint(x: 0, y: -74), icon: IconFactory.replay(), action: .replay)
+            overlay.addWallet(gems, at: CGPoint(x: 0, y: -145))
+        }
         return overlay
     }
 
-    static func paused(size: CGSize, gems: Int, showsPrivacy: Bool) -> OverlayNode {
+    static func paused(size: CGSize, gems: Int, isMuted: Bool, showsPrivacy: Bool) -> OverlayNode {
         let overlay = OverlayNode(size: size, defaultAction: .resume)
-        overlay.addPanel(height: showsPrivacy ? 310 : 260)
-        let top: CGFloat = showsPrivacy ? 110 : 85
+        overlay.addPanel(height: showsPrivacy ? 360 : 310)
+        let top: CGFloat = showsPrivacy ? 135 : 110
         overlay.addLine(L10n.paused, size: 30, at: CGPoint(x: 0, y: top))
         overlay.addMainButton(L10n.resume, at: CGPoint(x: 0, y: top - 80), action: .resume)
         overlay.addWallet(gems, at: CGPoint(x: 0, y: top - 152))
+        overlay.addSmallButton(isMuted ? L10n.soundOff : L10n.soundOn, at: CGPoint(x: 0, y: top - 204), action: .toggleSound)
         if showsPrivacy {
-            overlay.addSmallButton(L10n.privacy, at: CGPoint(x: 0, y: top - 212), action: .privacy)
+            overlay.addSmallButton(L10n.privacy, at: CGPoint(x: 0, y: top - 254), action: .privacy)
         }
         return overlay
     }
 
     /// Explains a skill before its first use, so nobody spends gems by surprise.
-    static func skill(size: CGSize, skill: SkillKind, cost: Int, gems: Int) -> OverlayNode {
+    static func skill(size: CGSize, skill: SkillKind, cost: Int, gems: Int, hasVideo: Bool) -> OverlayNode {
         let overlay = OverlayNode(size: size, defaultAction: nil)
-        overlay.addPanel(height: 330)
+        overlay.addPanel(height: hasVideo ? 390 : 330, centerY: hasVideo ? -30 : 0)
+        overlay.card.position.y = hasVideo ? 30 : 0
         let disc = Shape.ellipse(width: 74, height: 74, fill: Theme.color(of: skill).shaded(0.85))
         disc.strokeColor = .white
         disc.lineWidth = 3
@@ -50,7 +60,10 @@ extension OverlayNode {
         overlay.addLine(L10n.name(of: skill), size: 24, at: CGPoint(x: 0, y: 48))
         overlay.addParagraph(L10n.details(of: skill), size: 15, at: CGPoint(x: 0, y: 6), width: 250)
         overlay.addGemButton(cost, isAffordable: gems >= cost, width: 200, at: CGPoint(x: 0, y: -62), action: .use(skill))
-        overlay.addSmallButton(L10n.back, at: CGPoint(x: 0, y: -122), action: .resume)
+        if hasVideo {
+            overlay.addSmallButton(L10n.watchToSkip, at: CGPoint(x: 0, y: -124), width: 240, color: Theme.coinDark, action: .watchVideo(.skill(skill)))
+        }
+        overlay.addSmallButton(L10n.back, at: CGPoint(x: 0, y: hasVideo ? -180 : -122), action: .resume)
         return overlay
     }
 
@@ -74,7 +87,7 @@ extension OverlayNode {
             overlay.addRescue(videoReward, title: L10n.watchVideo, y: y, edge: Theme.coin)
             overlay.addWatchButton(at: CGPoint(x: 104, y: y))
         }
-        overlay.addSmallButton(L10n.fightOn, at: CGPoint(x: 0, y: -top + 38), width: 240, action: .resume)
+        overlay.addSmallButton(L10n.noThanks, at: CGPoint(x: 0, y: -top + 38), width: 240, action: .declineLastStand)
         return overlay
     }
 
@@ -125,7 +138,7 @@ extension OverlayNode {
         let label = Shape.label(L10n.watch, size: 15)
         label.fit(width: 52)
         add(label, at: CGPoint(x: point.x + 11, y: point.y), depth: 2)
-        addTarget(back, size: CGSize(width: 88, height: 48), action: .watchVideo)
+        addTarget(back, size: CGSize(width: 88, height: 48), action: .watchVideo(.lastStand))
     }
 
     /// The left part of a last stand row: what arrives and how much gets repaired.

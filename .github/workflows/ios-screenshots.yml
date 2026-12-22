@@ -22,7 +22,7 @@ jobs:
 
       - name: Check the game rules
         run: |
-          swiftc -o "$RUNNER_TEMP/checks" Sources/Core/*.swift Sources/Config/GameConfig.swift .github/scripts/checks/main.swift
+          swiftc -O -o "$RUNNER_TEMP/checks" Sources/Core/*.swift Sources/Config/GameConfig.swift .github/scripts/checks/main.swift
           "$RUNNER_TEMP/checks"
 
   simulator:

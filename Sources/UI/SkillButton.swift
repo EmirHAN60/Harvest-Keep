@@ -4,7 +4,7 @@ import SpriteKit
 @MainActor
 final class SkillButton: SKNode {
     let skill: SkillKind
-    static let radius: CGFloat = 23
+    static let radius: CGFloat = 21
     private let content = SKNode()
     private let ring: SKShapeNode
     private let cooldownShade: SKShapeNode
@@ -38,16 +38,16 @@ final class SkillButton: SKNode {
         status.position = CGPoint(x: 0, y: 3)
         content.addChild(status)
 
-        let tag = Shape.roundedRect(CGRect(x: -20, y: -28, width: 40, height: 15), radius: 7.5, fill: Theme.panel)
+        let tag = Shape.roundedRect(CGRect(x: -20, y: -26, width: 40, height: 15), radius: 7.5, fill: Theme.panel)
         tag.zPosition = 2
         content.addChild(tag)
         let gem = baker.sprite("gem", draw: SpriteFactory.gem)
         gem.setScale(0.52)
-        gem.position = CGPoint(x: -11, y: -20.5)
+        gem.position = CGPoint(x: -11, y: -18.5)
         gem.zPosition = 2.1
         content.addChild(gem)
         price.text = cost.formatted()
-        price.position = CGPoint(x: 5, y: -20.5)
+        price.position = CGPoint(x: 5, y: -18.5)
         price.zPosition = 2.1
         content.addChild(price)
     }
@@ -58,7 +58,7 @@ final class SkillButton: SKNode {
     }
 
     func contains(hudPoint point: CGPoint) -> Bool {
-        abs(point.x - position.x) <= Self.radius + 4 && abs(point.y - position.y + 2) <= Self.radius + 5
+        abs(point.x - position.x) <= 36 && abs(point.y - position.y + 2) <= Self.radius + 5
     }
 
     func press(accepted: Bool) {

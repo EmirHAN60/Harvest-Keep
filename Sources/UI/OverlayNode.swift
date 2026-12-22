@@ -2,10 +2,21 @@ import SpriteKit
 
 /// Everything a tap on a card can ask for. `GameScene` carries it out.
 enum CardAction: Equatable {
-    case resume, replay, openShop, closeShop, privacy, watchVideo
+    case resume, replay, openShop, closeShop, privacy, declineLastStand, toggleSound
+    case watchVideo(VideoReward)
     case use(SkillKind)
     case boost(LastStandBoost.Kind)
     case buy(productID: String)
+}
+
+/// What a player gets for watching a video to the end.
+enum VideoReward: Equatable {
+    /// Troops and repairs in the last stand.
+    case lastStand
+    /// Goes on after the castle fell.
+    case continueRun
+    /// Uses a skill without paying gems.
+    case skill(SkillKind)
 }
 
 /// A dimmed screen with a card on top. The cards themselves are built in `OverlayNode+Cards.swift`.
@@ -40,6 +51,7 @@ final class OverlayNode: SKNode {
 
     /// `point` is in the overlay's own coordinates.
     func action(at point: CGPoint) -> CardAction? {
+        let point = CGPoint(x: point.x - card.position.x, y: point.y - card.position.y)
         let hit = targets.last { target in
             abs(point.x - target.node.position.x) <= target.size.width / 2 + 4
                 && abs(point.y - target.node.position.y) <= target.size.height / 2 + 4
@@ -69,8 +81,8 @@ final class OverlayNode: SKNode {
         card.addChild(node)
     }
 
-    func addPanel(width: CGFloat = 300, height: CGFloat) {
-        let rect = CGRect(x: -width / 2, y: -height / 2, width: width, height: height)
+    func addPanel(width: CGFloat = 300, height: CGFloat, centerY: CGFloat = 0) {
+        let rect = CGRect(x: -width / 2, y: centerY - height / 2, width: width, height: height)
         add(Shape.roundedRect(rect.offsetBy(dx: 0, dy: -7), radius: 28, fill: UIColor(hex: 0x0B1026, alpha: 0.6)), depth: 0)
         add(Shape.roundedRect(rect, radius: 28, fill: Theme.panel, stroke: Theme.panelLight, lineWidth: 4), depth: 0.1)
     }
@@ -97,10 +109,10 @@ final class OverlayNode: SKNode {
     }
 
     /// The card's main button: large, green and gently pulsing.
-    func addMainButton(_ title: String, at point: CGPoint, icon: SKNode? = nil, action: CardAction) {
+    func addMainButton(_ title: String, at point: CGPoint, icon: SKNode? = nil, color: UIColor = Theme.positive, action: CardAction) {
         let button = SKNode()
         add(button, at: point)
-        button.addChild(Shape.roundedRect(CGRect(x: -115, y: -32, width: 230, height: 64), radius: 22, fill: Theme.positive))
+        button.addChild(Shape.roundedRect(CGRect(x: -115, y: -32, width: 230, height: 64), radius: 22, fill: color))
         let label = Shape.label(title, size: 25)
         label.fit(width: icon == nil ? 200 : 150)
         label.zPosition = 1

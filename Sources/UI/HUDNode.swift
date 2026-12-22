@@ -11,6 +11,11 @@ final class HUDNode: SKNode {
 
     private let baker: TextureBaker
     private let buttons: [ActionButton]
+    private let stanceButton: StanceButton
+    private let releaseButton = SKNode()
+    private static let releaseSize = CGSize(width: 214, height: 46)
+    /// Height of all controls above the bottom safe area. The camera keeps the hero clear of them.
+    static let trayHeight: CGFloat = 192
     private let skillButtons: [SkillButton]
     private let scoreLabel = Shape.label("0", size: 22, align: .left)
     private let bestLabel = Shape.label("", size: 11, color: Theme.textDim, align: .left)
@@ -30,13 +35,14 @@ final class HUDNode: SKNode {
     private let pauseCenter: CGPoint
     private let gemCenter: CGPoint
     private let toastWidth: CGFloat
+    private let trayTop: CGFloat
     private var flying: [FlyingCoin] = []
     private var shownCoins = -1
     private var shownScore = -1
     private var shownBest = -1
     private var shownHP = -1
     private var shownMaxHP = -1
-    private var shownArmy = -1
+    private var shownArmy = (count: -1, cap: -1)
     private var shownGems = -1
     private var shownCarry = (count: -1, cap: -1)
     private var shownWave = -1
@@ -59,19 +65,33 @@ final class HUDNode: SKNode {
         let bottom = -size.height / 2 + max(insets.bottom, 12) + 2
 
         let gap: CGFloat = 6
-        let count = CGFloat(PurchaseAction.all.count)
-        let buttonSize = CGSize(width: (right - left - gap * (count - 1)) / count, height: 88)
-        buttons = PurchaseAction.all.enumerated().map { index, action in
-            let button = ActionButton(action: action, size: buttonSize, baker: baker)
-            button.position = CGPoint(x: left + buttonSize.width / 2 + CGFloat(index) * (buttonSize.width + gap),
-                                      y: bottom + buttonSize.height / 2)
+        // Three rows in one tray: soldiers at the bottom, castle and army controls, gem skills on top.
+        func column(_ index: Int, of count: Int) -> (x: CGFloat, width: CGFloat) {
+            let width = (right - left - gap * CGFloat(count - 1)) / CGFloat(count)
+            return (left + width / 2 + CGFloat(index) * (width + gap), width)
+        }
+        let soldierHeight: CGFloat = 86, pillHeight: CGFloat = 38
+        let pillY = bottom + soldierHeight + gap + pillHeight / 2
+        let skillY = pillY + pillHeight / 2 + gap + SkillButton.radius + 6
+        let soldiers = PurchaseAction.soldiers.enumerated().map { index, action in
+            let place = column(index, of: PurchaseAction.soldiers.count)
+            let button = ActionButton(action: action, size: CGSize(width: place.width, height: soldierHeight), baker: baker)
+            button.position = CGPoint(x: place.x, y: bottom + soldierHeight / 2)
             return button
         }
-        let skillStep = SkillButton.radius * 2 + 14
+        let castleButtons = PurchaseAction.castle.enumerated().map { index, action in
+            let place = column(index + 2, of: 4)
+            let button = ActionButton(action: action, size: CGSize(width: place.width, height: pillHeight), baker: baker)
+            button.position = CGPoint(x: place.x, y: pillY)
+            return button
+        }
+        buttons = soldiers + castleButtons
+        let stancePlace = column(1, of: 4)
+        stanceButton = StanceButton(size: CGSize(width: stancePlace.width, height: pillHeight))
+        stanceButton.position = CGPoint(x: stancePlace.x, y: pillY)
         skillButtons = SkillKind.allCases.enumerated().map { index, skill in
             let button = SkillButton(skill: skill, cost: config.skill(skill).gemCost, baker: baker)
-            button.position = CGPoint(x: right - SkillButton.radius + 2,
-                                      y: bottom + buttonSize.height + 40 + CGFloat(SkillKind.allCases.count - 1 - index) * skillStep)
+            button.position = CGPoint(x: column(index, of: SkillKind.allCases.count).x, y: skillY)
             return button
         }
         coinIcon = baker.sprite("coin", draw: SpriteFactory.coin)
@@ -79,9 +99,17 @@ final class HUDNode: SKNode {
         alarm = SKShapeNode(rect: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height))
         pauseCenter = CGPoint(x: right - 19, y: top - 19)
         gemCenter = CGPoint(x: pauseCenter.x - 27 - 46, y: top - 19)
-        toastWidth = size.width - 130
+        toastWidth = size.width - 50
+        trayTop = bottom + Self.trayHeight
         super.init()
 
+        let trayBottom = -size.height / 2 - 30
+        let tray = Shape.roundedRect(CGRect(x: -size.width / 2 + 3, y: trayBottom, width: size.width - 6, height: bottom + Self.trayHeight - trayBottom),
+                                     radius: 24, fill: Theme.tray)
+        tray.zPosition = 9
+        addChild(tray)
+        stanceButton.zPosition = 10
+        addChild(stanceButton)
         for button in buttons {
             button.zPosition = 10
             addChild(button)
@@ -92,9 +120,10 @@ final class HUDNode: SKNode {
         }
         buildScore(left: left, top: top)
         buildCoins(top: top)
+        buildReleaseButton(y: top - 100)
         buildCastleBar(left: left, right: right, y: top - 56)
-        buildCarry(left: left, y: bottom + buttonSize.height + 24, baker: baker)
-        buildMessages(size: size, bottom: bottom + buttonSize.height + 40)
+        buildCarry(place: column(0, of: 4), y: pillY, height: pillHeight, baker: baker)
+        buildMessages(size: size, bottom: bottom + Self.trayHeight + 6)
 
         alarm.strokeColor = Theme.danger
         alarm.fillColor = .clear
@@ -118,6 +147,16 @@ final class HUDNode: SKNode {
     func skillButton(at point: CGPoint) -> SkillButton? {
         skillButtons.first { $0.contains(hudPoint: point) }
     }
+
+    func isReleaseButton(at point: CGPoint) -> Bool {
+        !releaseButton.isHidden && abs(point.x - releaseButton.position.x) <= Self.releaseSize.width / 2 + 4
+            && abs(point.y - releaseButton.position.y) <= Self.releaseSize.height / 2 + 4
+    }
+
+    func isStanceButton(at point: CGPoint) -> Bool { stanceButton.contains(hudPoint: point) }
+
+    /// Taps between the buttons shouldn't start the joystick.
+    func isInTray(_ point: CGPoint) -> Bool { point.y < trayTop }
 
     func isGemButton(at point: CGPoint) -> Bool {
         abs(point.x - gemCenter.x) <= 49 && abs(point.y - gemCenter.y) <= 24
@@ -172,6 +211,8 @@ final class HUDNode: SKNode {
         for button in buttons {
             button.update(dt, cost: simulation.cost(of: button.action), state: simulation.state(of: button.action))
         }
+        stanceButton.show(simulation.stance)
+        releaseButton.isHidden = simulation.controlledID == nil
         updateFlyingCoins(dt)
         updateToast(dt)
 
@@ -279,9 +320,38 @@ final class HUDNode: SKNode {
         addChild(waveLabel)
     }
 
+    /// Shown only while the player steers a soldier.
+    private func buildReleaseButton(y: CGFloat) {
+        let size = Self.releaseSize
+        releaseButton.position = CGPoint(x: 0, y: y)
+        releaseButton.zPosition = 14
+        releaseButton.isHidden = true
+        releaseButton.addChild(Shape.roundedRect(CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height),
+                                                 radius: 17, fill: Theme.panel, stroke: Theme.guide, lineWidth: 3))
+        let hat = Shape.group([
+            Shape.ellipse(width: 30, height: 10, fill: Theme.cropRipe, at: CGPoint(x: 0, y: -4)),
+            Shape.roundedRect(CGRect(x: -8, y: -4, width: 16, height: 10), radius: 5, fill: Theme.cropTip),
+            Shape.roundedRect(CGRect(x: -8, y: -4, width: 16, height: 3.5), radius: 1, fill: Theme.bundleBand)
+        ])
+        hat.position = CGPoint(x: -size.width / 2 + 25, y: 0)
+        hat.zPosition = 1
+        releaseButton.addChild(hat)
+        let title = Shape.label(L10n.controlling, size: 11, color: Theme.textDim)
+        title.position = CGPoint(x: 18, y: 11)
+        let action = Shape.label(L10n.returnToFarmer, size: 16)
+        action.position = CGPoint(x: 18, y: -6)
+        for label in [title, action] {
+            label.fit(width: size.width - 60)
+            label.zPosition = 1
+            releaseButton.addChild(label)
+        }
+        addChild(releaseButton)
+    }
+
     /// How much the hero carries. Shows the bigger backpack after every field upgrade.
-    private func buildCarry(left: CGFloat, y: CGFloat, baker: TextureBaker) {
-        let back = Shape.roundedRect(CGRect(x: left - 4, y: y - 13, width: 92, height: 26), radius: 13, fill: Theme.panel.withAlphaComponent(0.85))
+    private func buildCarry(place: (x: CGFloat, width: CGFloat), y: CGFloat, height: CGFloat, baker: TextureBaker) {
+        let left = place.x - place.width / 2 + 4
+        let back = Shape.roundedRect(CGRect(x: left - 4, y: y - height / 2, width: place.width, height: height), radius: 14, fill: Theme.panel)
         back.zPosition = 10
         addChild(back)
         let bundle = baker.sprite("bundle", draw: SpriteFactory.bundle)
@@ -295,8 +365,8 @@ final class HUDNode: SKNode {
     }
 
     private func buildMessages(size: CGSize, bottom: CGFloat) {
-        toastShadow.position = CGPoint(x: -22, y: bottom + 57.5)
-        toast.position = CGPoint(x: -22, y: bottom + 60)
+        toastShadow.position = CGPoint(x: 0, y: bottom + 57.5)
+        toast.position = CGPoint(x: 0, y: bottom + 60)
         toastShadow.zPosition = 20
         toast.zPosition = 21
         toast.alpha = 0
@@ -304,8 +374,8 @@ final class HUDNode: SKNode {
         addChild(toastShadow)
         addChild(toast)
 
-        hint.fit(width: size.width - 130)
-        hint.position = CGPoint(x: -22, y: bottom + 22)
+        hint.fit(width: size.width - 50)
+        hint.position = CGPoint(x: 0, y: bottom + 22)
         hint.zPosition = 20
         addChild(hint)
     }
@@ -342,11 +412,12 @@ final class HUDNode: SKNode {
         if simulation.carried != shownCarry.count || simulation.carryCap != shownCarry.cap {
             shownCarry = (simulation.carried, simulation.carryCap)
             carryLabel.text = "\(shownCarry.count)/\(shownCarry.cap)"
+            carryLabel.fit(width: 50)
             carryLabel.fontColor = simulation.isStackFull ? Theme.coin : Theme.text
         }
-        if simulation.units.count != shownArmy {
-            shownArmy = simulation.units.count
-            armyLabel.text = "\(shownArmy)/\(simulation.config.army.capacity)"
+        if simulation.units.count != shownArmy.count || simulation.armyCapacity != shownArmy.cap {
+            shownArmy = (simulation.units.count, simulation.armyCapacity)
+            armyLabel.text = "\(shownArmy.count)/\(shownArmy.cap)"
             armyLabel.fit(width: 34)
         }
         if simulation.wave != shownWave {

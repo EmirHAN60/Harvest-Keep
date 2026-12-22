@@ -21,6 +21,8 @@ final class CharacterNode: SKNode {
     private var swingRemaining: CGFloat = 0
     private var flashRemaining: CGFloat = 0
     private var popRemaining: CGFloat = 0
+    private let glow: SKSpriteNode
+    private let glowStrength: CGFloat
     private(set) var facing: CGFloat = 1
     /// Colors the body while a skill affects this character.
     var statusTint: UIColor?
@@ -38,6 +40,10 @@ final class CharacterNode: SKNode {
         }
         torso = baker.sprite("torso.\(look.name).\(look.tier.key)") { look.drawTorso() }
         weapon = baker.sprite("weapon.\(look.weapon.rawValue).\(look.tier.key)") { look.drawWeapon() }
+        let isGlowingSkin = look.tier.art >= 1
+        glow = Shape.soft(width: 74 * look.scale, height: 84 * look.scale, color: isGlowingSkin ? look.tier.trim : (team?.color ?? Theme.coin),
+                          at: CGPoint(x: 0, y: 26 * look.scale))
+        glowStrength = isGlowingSkin ? 0.3 + CGFloat(look.tier.art) * 0.05 : 0.2
         barFill = SKSpriteNode(color: team?.color ?? Theme.positive, size: CGSize(width: 26, height: 3))
         super.init()
 
@@ -75,6 +81,9 @@ final class CharacterNode: SKNode {
         barFill.zPosition = 0.01
         barBack.addChild(barFill)
         addChild(barBack)
+        glow.blendMode = .add
+        glow.isHidden = true
+        addChild(glow)
     }
 
     @available(*, unavailable)
@@ -85,6 +94,13 @@ final class CharacterNode: SKNode {
     func swing() { swingRemaining = Self.swingSeconds }
     func flash() { flashRemaining = 0.1 }
     func pop() { popRemaining = Self.popSeconds }
+
+    /// Lights the character up on dark evenings. The glow lies above the darkness, right under the HUD.
+    func setGlow(_ night: Double) {
+        glow.isHidden = night <= 0
+        glow.alpha = CGFloat(night) * glowStrength
+        glow.zPosition = 995 - zPosition
+    }
 
     func setHealth(_ fraction: Double) {
         barBack.isHidden = fraction >= 1
@@ -114,8 +130,11 @@ final class CharacterNode: SKNode {
         flashRemaining = max(0, flashRemaining - dt)
         if flashRemaining > 0 {
             torso.color = Theme.danger
-            torso.colorBlendFactor = 0.8
+            torso.colorBlendFactor = 0.85
+            torso.xScale = 1.14
+            torso.yScale = 0.9
         } else {
+            torso.setScale(1)
             torso.color = statusTint ?? .white
             torso.colorBlendFactor = statusTint == nil ? 0 : 0.6
         }

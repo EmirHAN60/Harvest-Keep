@@ -19,12 +19,15 @@ final class GameScene: SKScene {
     /// Set while the paused card is about a skill or the last stand, so it can be redrawn after a shop visit.
     private var explainedSkill: SkillKind?
     private var isLastStand = false
+    private var videoSkillsLeft = 0
     /// The shop lies on top of everything, so closing it returns to where the player was.
     private var shop: OverlayNode?
     private var shopNotice: String?
     private var busyProduct: String?
     private var phase = Phase.playing
     private var isShowingAd = false
+    /// A touch that may turn out to be a tap on a soldier instead of a drag.
+    private var possibleTap: (touch: UITouch, start: CGPoint, time: TimeInterval)?
     private var insets = UIEdgeInsets.zero
     private var lastUpdate: TimeInterval?
     private var cameraFocus = CGPoint.zero
@@ -101,6 +104,9 @@ final class GameScene: SKScene {
         addChild(newWorld)
         world = newWorld
         phase = .playing
+        isLastStand = false
+        explainedSkill = nil
+        videoSkillsLeft = config.gems.videoSkillsPerRun
         hitstop = 0
         shake = 0
         lastUpdate = nil
@@ -134,7 +140,6 @@ final class GameScene: SKScene {
 
     private func finishRun() {
         phase = .over
-        services.ads.pacing.runFinished()
         let isNewBest = services.profile.submit(simulation.score)
         haptics.play(.failure)
         showGameOver(isNewBest: isNewBest)
@@ -143,22 +148,29 @@ final class GameScene: SKScene {
 
     private func showGameOver(isNewBest: Bool) {
         let results = OverlayNode.Results(score: simulation.score, best: services.profile.best, isNewBest: isNewBest, wave: simulation.wave)
-        show(.gameOver(size: size, results: results, gems: services.profile.gems), guardedFor: config.feel.replayGuardSeconds)
+        show(.gameOver(size: size, results: results, gems: services.profile.gems, canContinue: simulation.canContinue && services.video.isReady),
+             guardedFor: config.feel.replayGuardSeconds)
     }
 
     /// Goes straight into the next run unless an ad is due and ready.
     private func replay() {
+        services.ads.pacing.runFinished()
+        showAdIfDue { $0.startRun() }
+    }
+
+    private func showAdIfDue(then next: @escaping (GameScene) -> Void) {
         isShowingAd = true
         services.ads.showIfDue(from: presenter) { [weak self] in
-            self?.isShowingAd = false
-            self?.startRun()
+            guard let self else { return }
+            isShowingAd = false
+            next(self)
         }
     }
 
     private func pauseRun() {
         guard phase == .playing else { return }
         phase = .paused
-        show(.paused(size: size, gems: services.profile.gems, showsPrivacy: services.consent.needsPrivacyButton), guardedFor: 0)
+        show(.paused(size: size, gems: services.profile.gems, isMuted: services.sound.isMuted, showsPrivacy: services.consent.needsPrivacyButton), guardedFor: 0)
     }
 
     private func resumeRun() {
@@ -203,19 +215,26 @@ final class GameScene: SKScene {
     private func explain(_ skill: SkillKind) {
         guard phase == .playing else { return }
         phase = .paused
-        show(.skill(size: size, skill: skill, cost: config.skill(skill).gemCost, gems: services.profile.gems),
+        let cost = config.skill(skill).gemCost
+        let hasVideo = services.profile.gems < cost && videoSkillsLeft > 0 && services.video.isReady
+        show(.skill(size: size, skill: skill, cost: cost, gems: services.profile.gems, hasVideo: hasVideo),
              guardedFor: config.feel.spendGuardSeconds)
         explainedSkill = skill
     }
 
     private func use(_ skill: SkillKind) {
         guard simulation.canUse(skill), services.profile.spend(config.skill(skill).gemCost) else { return }
+        cast(skill)
+    }
+
+    private func cast(_ skill: SkillKind) {
         services.profile.learn(skill)
         // Drawn first, because the meteor needs to know where its victims stood.
         world?.showSkill(skill)
         simulation.use(skill)
         hud?.showToast(L10n.name(of: skill), color: Theme.color(of: skill).shaded(1.2))
         haptics.play(.thud)
+        services.sound.play(.skill)
         shake = max(shake, skill == .meteor ? 11 : 3)
     }
 
@@ -229,18 +248,34 @@ final class GameScene: SKScene {
              guardedFor: config.feel.spendGuardSeconds)
     }
 
-    /// Help arrives only after the whole video. Closing it early leads back to the card.
-    private func watchVideo() {
+    /// The reward comes only after the whole video. Closing it early leads back to the card.
+    private func watchVideo(for reward: VideoReward) {
         isShowingAd = true
-        services.video.show(from: presenter) { [weak self] isRewardEarned in
+        services.video.show(from: presenter) { [weak self] isEarned in
             guard let self else { return }
             isShowingAd = false
+            guard isEarned else { return redrawCard() }
             services.ads.pacing.adShown(at: Date())
-            guard isRewardEarned else { return offerLastStand() }
+            grant(reward)
+        }
+    }
+
+    private func grant(_ reward: VideoReward) {
+        haptics.play(.success)
+        switch reward {
+        case .lastStand:
             isLastStand = false
             simulation.apply(config.lastStand.videoReward)
-            haptics.play(.success)
             resumeRun()
+        case .continueRun:
+            simulation.continueRun()
+            phase = .paused
+            resumeRun()
+        case .skill(let skill):
+            explainedSkill = nil
+            videoSkillsLeft -= 1
+            resumeRun()
+            cast(skill)
         }
     }
 
@@ -261,7 +296,11 @@ final class GameScene: SKScene {
     private func closeShop() {
         shop?.removeFromParent()
         shop = nil
-        // Cards behind the shop show the number of gems, so draw them again.
+        redrawCard()
+    }
+
+    /// Shows the current card again, for example with a new number of gems.
+    private func redrawCard() {
         if phase == .over {
             showGameOver(isNewBest: false)
         } else if phase == .paused, isLastStand {
@@ -329,7 +368,14 @@ final class GameScene: SKScene {
         case .boost(let kind):
             isLastStand = false
             buyBoost(kind)
-        case .watchVideo: watchVideo()
+        case .watchVideo(let reward): watchVideo(for: reward)
+        case .declineLastStand:
+            isLastStand = false
+            showAdIfDue { $0.resumeRun() }
+        case .toggleSound:
+            services.profile.isMuted.toggle()
+            services.sound.isMuted = services.profile.isMuted
+            redrawCard()
         case .buy(let productID): buy(productID)
         }
     }
@@ -345,6 +391,7 @@ final class GameScene: SKScene {
         overlay?.update(CGFloat(dt))
         shop?.update(CGFloat(dt))
         light?.show(tier: simulation.skinTier)
+        services.sound.setRain(phase == .playing ? simulation.rain : 0)
         #if DEBUG
         if let action = demo?.answer(isOver: phase == .over, isLastStand: phase == .paused && isLastStand, age: overlayAge), !isShowingAd {
             perform(action)
@@ -359,6 +406,7 @@ final class GameScene: SKScene {
             handleEvents(simulation.drainEvents())
         }
         world?.update(CGFloat(worldStep))
+        light?.update(CGFloat(dt), rain: simulation.rain)
         hud?.update(CGFloat(dt), simulation: simulation, gems: services.profile.gems)
         updateCamera(CGFloat(dt))
     }
@@ -375,18 +423,19 @@ final class GameScene: SKScene {
 
     // MARK: Camera
 
-    /// Steps back a little as the farm grows.
-    private var cameraZoom: CGFloat { 1.06 + CGFloat(simulation.fieldStage) * 0.035 }
+    /// Steps back a little as the farm grows and side roads open.
+    private var cameraZoom: CGFloat { 1.06 + CGFloat(simulation.fieldStage) * 0.035 + (hasSideRoads ? 0.12 : 0) }
+    private var hasSideRoads: Bool { simulation.openRoads.count > 1 }
 
-    /// Follows the hero, but keeps the battle below the top panels for as long as the hero stays visible.
+    /// Follows the farmer or the controlled soldier, but keeps the battle below the top panels for as long as the hero stays visible.
     private func cameraTarget(in world: WorldNode) -> CGPoint {
-        let hero = world.heroPoint, front = world.frontPoint
+        let hero = world.focusPoint, front = world.frontPoint
         let zoom = cameraZoom
         let panelBottom = (size.height / 2 - insets.top - 78) * zoom
-        let buttonTop = (size.height / 2 - insets.bottom - 150) * zoom
+        let buttonTop = (size.height / 2 - max(insets.bottom, 12) - HUDNode.trayHeight - 50) * zoom
         let relaxed = hero.y + (front.y - hero.y) * 0.4
         let reach = 110 * zoom
-        return CGPoint(x: min(max(front.x, hero.x - reach), hero.x + reach),
+        return CGPoint(x: min(max(front.x - (hasSideRoads ? 40 : 0), hero.x - reach), hero.x + reach),
                        y: min(max(relaxed, front.y - panelBottom), hero.y + buttonTop))
     }
 
@@ -408,6 +457,7 @@ final class GameScene: SKScene {
 
     private func handleEvents(_ events: [GameEvent]) {
         guard let world, let hud else { return }
+        let sound = services.sound
         var didCut = false
         var didEnd = false
         var needsLastStand = false
@@ -416,40 +466,75 @@ final class GameScene: SKScene {
             case .cropCut(_, let position):
                 didCut = true
                 world.showCropCut(at: position)
+                sound.play(.harvest, volume: 0.5, spacing: 0.09)
             case .bundleGained:
                 world.showBundleGained()
             case .stackFilled:
                 haptics.play(.success)
                 freeze(config.feel.hitstopLight)
             case .bundleDelivered:
+                sound.play(.tap, spacing: 0.07)
                 haptics.play(.tick)
             case .coinsEarned(_, let position):
+                sound.play(.coin, volume: 0.55, spacing: 0.09)
                 hud.flyCoin(from: cameraNode.convert(IsoProjection.point(position, height: 40), from: world))
             case .unitSpawned(let position):
                 world.showSpawn(at: position)
-            case .fighterHit(let id, let position):
-                world.showHit(id: id, at: position)
+                sound.play(.build, volume: 0.8)
+            case .fighterHit(let id, let position, let amount, let isCritical):
+                world.showHit(id: id, at: position, amount: amount, isCritical: isCritical)
+                sound.play(isCritical ? .critical : .hit, volume: isCritical ? 0.6 : 0.35, spacing: 0.07)
+            case .fighterHealed(_, let position, let amount):
+                world.showHeal(at: position, amount: amount)
+                sound.play(.heal, volume: 0.35, spacing: 0.5)
+            case .splash(let position):
+                world.showSplash(at: position)
+                sound.play(.splash, volume: 0.5, spacing: 0.1)
             case .fighterDied(let id, let kind, let position):
                 world.showDeath(id: id, kind: kind, at: position)
+                sound.play(.defeat, volume: 0.5)
                 reactToDeath(of: kind)
             case .castleShot:
                 break
             case .castleHit(let position):
                 world.showCastleHit(at: position)
+                sound.play(.castleHit, volume: 0.7, spacing: 0.15)
                 hud.raiseAlarm()
                 haptics.play(.tick)
                 shake = max(shake, 3)
             case .shieldBlocked(let position):
                 world.showShieldBlock(at: position)
-            case .castleHealed, .boostArrived:
+            case .castleHealed, .boostArrived, .runContinued:
+                sound.play(.grow, volume: 0.6, spacing: 0.4)
                 world.showCastleHealed()
             case .castleUpgraded:
                 world.showCastleUpgraded()
+                sound.play(.grow)
                 freeze(config.feel.hitstopHeavy)
                 shake = max(shake, 5)
                 haptics.play(.success)
             case .waveStarted(let number):
                 if number > 1 { hud.showToast(L10n.wave(number)) }
+            case .bossSummoned(let position):
+                world.showBossSummon(at: position)
+                hud.showToast(L10n.bossArrives, color: Theme.danger)
+                sound.play(.horn)
+                haptics.play(.failure)
+                shake = max(shake, 9)
+            case .feverStarted:
+                world.showFever()
+                sound.play(.fever, volume: 0.6)
+            case .villageGrown:
+                world.showVillageGrown()
+                hud.showToast(L10n.villageGrown(armyPlaces: simulation.armyCapacity), color: Theme.positive)
+                sound.play(.grow)
+                haptics.play(.success)
+            case .controlChanged:
+                world.showControlChange()
+                sound.play(.possess, volume: 0.6)
+                haptics.play(.pickup)
+            case .roadOpened:
+                hud.showToast(L10n.roadOpened, color: Theme.danger)
             case .fieldExpanded(let carryCap):
                 world.showFieldExpanded()
                 hud.showToast(L10n.biggerField(carry: carryCap), color: Theme.positive)
@@ -479,6 +564,7 @@ final class GameScene: SKScene {
         }
         if didEnd {
             shake = 14
+            sound.play(.gameOver)
             finishRun()
         } else if needsLastStand {
             offerLastStand()
@@ -487,7 +573,7 @@ final class GameScene: SKScene {
 
     private func reactToDeath(of kind: FighterKind) {
         switch kind {
-        case .enemy(.brute):
+        case .enemy(.brute), .enemy(.boss):
             freeze(config.feel.hitstopHeavy)
             shake = max(shake, 7)
             haptics.play(.thud)
@@ -511,10 +597,19 @@ final class GameScene: SKScene {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let tap = possibleTap, touches.contains(tap.touch) {
+            possibleTap = nil
+            let point = tap.touch.location(in: cameraNode)
+            let isTap = tap.touch.timestamp - tap.time < 0.3 && hypot(point.x - tap.start.x, point.y - tap.start.y) < 14
+            if isTap, phase == .playing, let world, let id = world.soldier(at: tap.touch.location(in: world)) {
+                simulation.takeControl(of: id)
+            }
+        }
         joystick.end(touches)
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        possibleTap = nil
         joystick.end(touches)
     }
 
@@ -531,15 +626,23 @@ final class GameScene: SKScene {
                 let accepted = simulation.purchase(button.action)
                 button.press(accepted: accepted)
                 haptics.play(accepted ? .pickup : .tick)
+                if !accepted { services.sound.play(.tap) }
+            } else if hud.isReleaseButton(at: point) {
+                simulation.releaseControl()
+            } else if hud.isStanceButton(at: point) {
+                simulation.stance = simulation.stance == .hold ? .attack : .hold
+                haptics.play(.pickup)
+                services.sound.play(.tap)
             } else if let button = hud.skillButton(at: point) {
                 tapSkill(button)
             } else if hud.isGemButton(at: point) {
                 openShop()
             } else if hud.isPauseButton(at: point) {
                 pauseRun()
-            } else if !joystick.isActive {
+            } else if !joystick.isActive, !hud.isInTray(point) {
                 hud.dismissHint()
                 joystick.begin(touch, at: point)
+                possibleTap = (touch, point, touch.timestamp)
             }
         }
     }

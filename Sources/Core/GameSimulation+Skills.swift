@@ -18,11 +18,16 @@ extension GameSimulation {
         skillCooldown[skill] = settings.cooldown
         effectRemaining[skill] = settings.duration
         if skill == .meteor {
-            for enemy in enemies where enemy.position.distance(to: config.lane.endPoint) <= config.meteorRadius {
+            for enemy in enemies where isNearRoadEnd(enemy.position, within: config.meteorRadius) {
                 hurt(enemy, by: config.meteorDamage)
             }
         }
         return true
+    }
+
+    /// True close to the end of any open road, where the fighting happens.
+    func isNearRoadEnd(_ point: Vec2, within radius: Double) -> Bool {
+        openRoads.contains { $0.endPoint.distance(to: point) <= radius }
     }
 
     func apply(_ rescue: Rescue) {

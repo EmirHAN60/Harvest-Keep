@@ -25,6 +25,7 @@ final class WorldNode: SKNode {
     private let ground: GroundNode
     private let field: FieldNode
     private let station: StationNode
+    private let village: VillageNode
     private let castle: SKSpriteNode
     private let dome: SKSpriteNode
     private var hero: CharacterNode
@@ -32,9 +33,12 @@ final class WorldNode: SKNode {
     private let stack: StackNode
     private let slash: SKSpriteNode
     private let guide: SKSpriteNode
+    /// Ring and pointer around the soldier the player steers.
+    private let selection: SKNode
     private var fighters: [Int: Body] = [:]
     private var lastCooldowns: [Int: Double] = [:]
     private var arrows: [Int: SKSpriteNode] = [:]
+    private var looseCoins: [Int: SKSpriteNode] = [:]
     private var dying: [DyingBody] = []
     private var slashRemaining: CGFloat = 0
     private var slashDirection: CGFloat = 1
@@ -52,6 +56,7 @@ final class WorldNode: SKNode {
         ground = GroundNode(simulation: simulation, baker: baker)
         field = FieldNode(simulation: simulation, baker: baker)
         station = StationNode(config: simulation.config.station, baker: baker)
+        village = VillageNode(config: simulation.config, baker: baker)
         let level = simulation.castleLevel
         castle = baker.sprite("castle.\(level)") { CastleArt.draw(level: level) }
         dome = baker.sprite("dome", draw: SpriteFactory.dome)
@@ -59,11 +64,14 @@ final class WorldNode: SKNode {
         stack = StackNode(baker: baker)
         slash = baker.sprite("slash", draw: SpriteFactory.slash)
         guide = baker.sprite("guide", draw: SpriteFactory.guideArrow)
+        selection = SpriteFactory.selection()
         super.init()
 
         addChild(ground)
         addChild(field)
         addChild(station)
+        addChild(village)
+        village.show(level: simulation.villageLevel, roads: Array(simulation.openRoads))
         castle.position = IsoProjection.point(simulation.config.castle.position)
         castle.zPosition = IsoProjection.depth(simulation.config.castle.position)
         addChild(castle)
@@ -77,6 +85,8 @@ final class WorldNode: SKNode {
         addChild(slash)
         guide.zPosition = 900
         addChild(guide)
+        selection.isHidden = true
+        addChild(selection)
         addChild(effects)
     }
 
@@ -85,24 +95,38 @@ final class WorldNode: SKNode {
         fatalError("Worlds are created in code")
     }
 
-    var heroPoint: CGPoint { IsoProjection.point(simulation.heroPosition) }
+    /// The farmer, or the soldier the player steers.
+    var focusPoint: CGPoint { IsoProjection.point(simulation.controlledUnit?.position ?? simulation.heroPosition) }
+
+    /// The friendly soldier under a tap, if any.
+    func soldier(at point: CGPoint) -> Int? {
+        var best: (id: Int, distance: CGFloat)?
+        for unit in simulation.units where unit.isAlive {
+            let body = IsoProjection.point(unit.position, height: 24)
+            let distance = hypot(body.x - point.x, body.y - point.y)
+            if distance < best?.distance ?? 38 { best = (unit.id, distance) }
+        }
+        return best?.id
+    }
 
     /// The part of the lane where the fighting happens. The camera keeps it below the top panels.
     var frontPoint: CGPoint {
-        IsoProjection.point((simulation.config.castle.position + simulation.config.lane.endPoint) * 0.5, height: 205)
+        IsoProjection.point((simulation.config.castle.position + simulation.config.lane.main.endPoint) * 0.5, height: 205)
     }
 
     var skinTier: Int { simulation.skinTier }
 
     func update(_ dt: CGFloat) {
         time += dt
-        ground.update(dt)
+        ground.update(dt, rain: simulation.rain)
         field.update(dt, simulation: simulation)
         station.update(dt, queue: simulation.stationQueue, isHeroInside: simulation.isHeroInDropZone)
         updateHero(dt)
         updateFighters(dt)
         updateArrows()
+        updateLooseCoins()
         updateGuide()
+        updateSelection()
         castleKick = max(0, castleKick - dt * 5)
         castle.xScale = 1 + castleKick * 0.04
         castle.yScale = 1 - castleKick * 0.04
@@ -112,7 +136,21 @@ final class WorldNode: SKNode {
         effects.update(dt)
     }
 
+    private func updateSelection() {
+        let unit = simulation.controlledUnit
+        selection.isHidden = unit == nil
+        guard let unit else { return }
+        selection.position = IsoProjection.point(unit.position)
+        selection.zPosition = IsoProjection.depth(unit.position) - 0.5
+        selection.setScale(CGFloat(1 + unit.stats.radius) + sin(time * 6) * 0.05)
+    }
+
     // MARK: Event reactions
+
+    func showControlChange() {
+        let ground = simulation.controlledUnit?.position ?? simulation.heroPosition
+        sparkle(at: ground, color: Theme.guide)
+    }
 
     func showCropCut(at ground: Vec2) {
         slashRemaining = Self.slashSeconds
@@ -132,7 +170,9 @@ final class WorldNode: SKNode {
                       color: .white, count: 10, speed: 90)
     }
 
-    func showHit(id: Int, at ground: Vec2) {
+    func showHit(id: Int, at ground: Vec2, amount: Int, isCritical: Bool) {
+        let isAlly = simulation.units.contains { $0.id == id }
+        effects.number(amount.formatted(), at: IsoProjection.point(ground, height: 62), color: isCritical ? Theme.coin : (isAlly ? Theme.danger : .white), isBig: isCritical)
         fighters[id]?.node.flash()
         effects.burst(at: IsoProjection.point(ground, height: 24), depth: IsoProjection.depth(ground) + 5,
                       color: Theme.cropTip, count: 3, speed: 80, size: 0.6)
@@ -144,6 +184,35 @@ final class WorldNode: SKNode {
         lastCooldowns[id] = nil
         guard let body = fighters.removeValue(forKey: id) else { return }
         dying.append(DyingBody(node: body.node, remaining: Self.deathSeconds))
+    }
+
+    func showHeal(at ground: Vec2, amount: Int) {
+        effects.number("+\(amount.formatted())", at: IsoProjection.point(ground, height: 62), color: Theme.positive, isBig: false)
+        effects.burst(at: IsoProjection.point(ground, height: 26), depth: IsoProjection.depth(ground) + 5, color: Theme.positive, count: 4, speed: 60)
+    }
+
+    func showSplash(at ground: Vec2) {
+        effects.burst(at: IsoProjection.point(ground, height: 12), depth: IsoProjection.depth(ground) + 6, color: Theme.potion, count: 12, speed: 150, size: 1.1)
+    }
+
+    /// Marks the moment when loose coins start flying to the hero.
+    func showFever() {
+        hero.pop()
+        sparkle(at: simulation.heroPosition)
+    }
+
+    func showBossSummon(at ground: Vec2) {
+        effects.summon(at: IsoProjection.point(ground), depth: IsoProjection.depth(ground), seconds: simulation.config.boss.summonSeconds)
+    }
+
+    /// New houses, better walls and, on some levels, another road.
+    func showVillageGrown() {
+        let roads = Array(simulation.openRoads)
+        ground.showRoads(roads)
+        village.show(level: simulation.villageLevel, roads: roads)
+        for spot in village.newestBuildings {
+            effects.burst(at: IsoProjection.point(spot, height: 30), depth: IsoProjection.depth(spot) + 20, color: Theme.coin, count: 22, speed: 160)
+        }
     }
 
     func showCastleHit(at ground: Vec2) {
@@ -191,8 +260,7 @@ final class WorldNode: SKNode {
     func showSkill(_ skill: SkillKind) {
         switch skill {
         case .meteor:
-            let front = simulation.config.lane.endPoint
-            let targets = simulation.enemies.map(\.position).filter { $0.distance(to: front) <= simulation.config.meteorRadius }
+            let targets = simulation.enemies.map(\.position).filter { simulation.isNearRoadEnd($0, within: simulation.config.meteorRadius) }
             for target in targets.prefix(14) {
                 let sprite = baker.sprite("meteor", draw: SpriteFactory.meteor)
                 sprite.zPosition = 870
@@ -252,6 +320,7 @@ final class WorldNode: SKNode {
         let depth = IsoProjection.depth(ground)
         hero.position = point
         hero.zPosition = depth
+        hero.setGlow(simulation.rain)
         hero.animate(dt, velocity: velocity)
 
         stack.position = CGPoint(x: point.x - hero.facing * 15, y: point.y + 14)
@@ -285,6 +354,9 @@ final class WorldNode: SKNode {
             }
             node.position = IsoProjection.point(fighter.position)
             node.zPosition = IsoProjection.depth(fighter.position)
+            // A boss rises out of its portal.
+            node.setScale(fighter.summonRemaining > 0 ? CGFloat(1 - fighter.summonRemaining / simulation.config.boss.summonSeconds).squareRoot() : 1)
+            node.setGlow(simulation.rain)
             node.setHealth(fighter.hp / fighter.stats.maxHP)
             if fighter.attackCooldown > lastCooldowns[fighter.id, default: 0] { node.swing() }
             lastCooldowns[fighter.id] = fighter.attackCooldown
@@ -328,7 +400,8 @@ final class WorldNode: SKNode {
                 arrow.position = point
                 arrow.isHidden = false
             } else {
-                let arrow = baker.sprite("arrow", draw: SpriteFactory.arrow)
+                let isFlask = projectile.splashRadius > 0
+                let arrow = isFlask ? baker.sprite("flask", draw: SpriteFactory.flask) : baker.sprite("arrow", draw: SpriteFactory.arrow)
                 arrow.position = point
                 arrow.zPosition = 850
                 // Hidden for one frame, until its direction is known.
@@ -336,6 +409,25 @@ final class WorldNode: SKNode {
                 addChild(arrow)
                 arrows[projectile.id] = arrow
             }
+        }
+    }
+
+    private func updateLooseCoins() {
+        let live = Set(simulation.looseCoins.map(\.id))
+        for id in looseCoins.keys where !live.contains(id) {
+            looseCoins.removeValue(forKey: id)?.removeFromParent()
+        }
+        for coin in simulation.looseCoins {
+            let sprite = looseCoins[coin.id] ?? {
+                let new = baker.sprite("coin", draw: SpriteFactory.coin)
+                new.setScale(0.85)
+                addChild(new)
+                looseCoins[coin.id] = new
+                return new
+            }()
+            let hop = coin.isPulled ? 26 : 9 + abs(sin(time * 4 + CGFloat(coin.id))) * 5
+            sprite.position = IsoProjection.point(coin.position, height: hop)
+            sprite.zPosition = coin.isPulled ? 860 : IsoProjection.depth(coin.position)
         }
     }
 
@@ -356,10 +448,11 @@ final class WorldNode: SKNode {
             isNeeded = !simulation.isHeroInDropZone
         } else {
             target = fieldCenter
-            isNeeded = simulation.carried == 0 && simulation.heroPosition.x < field.origin.x
+            isNeeded = simulation.carried == 0 && (simulation.heroPosition.x < field.origin.x || simulation.heroPosition.y < field.origin.y)
         }
-        guide.isHidden = !isNeeded
-        guard isNeeded else { return }
+        let isShown = isNeeded && simulation.controlledID == nil
+        guide.isHidden = !isShown
+        guard isShown else { return }
         let from = IsoProjection.point(simulation.heroPosition, height: 14)
         let to = IsoProjection.point(target)
         let angle = atan2(to.y - from.y, to.x - from.x)

@@ -41,11 +41,13 @@ enum Theme {
     // Characters
     static let skin = UIColor(hex: 0xF3C39A)
     static let pants = UIColor(hex: 0x3C4257)
+    static let potion = UIColor(hex: 0x9BE33F)
     static let steel = UIColor(hex: 0xDCE3EC)
     static let wood = UIColor(hex: 0x8C5A3A)
 
     // Interface
     static let panel = UIColor(hex: 0x232946)
+    static let tray = UIColor(hex: 0x141937, alpha: 0.82)
     static let panelLight = UIColor(hex: 0x3A4270)
     static let text = UIColor.white
     static let textDim = UIColor(hex: 0xB8C1EC)
@@ -59,6 +61,12 @@ enum Theme {
     static let gem = UIColor(hex: 0x36D6C3)
     static let gemLight = UIColor(hex: 0xA8FFF1)
     static let gemDark = UIColor(hex: 0x178F8A)
+
+    // Rainy evenings
+    static let night = UIColor(hex: 0x141B4D)
+    static let rain = UIColor(hex: 0xCFE3FF)
+    static let puddle = UIColor(hex: 0x8FB4F0)
+    static let summon = UIColor(hex: 0xC04DFF)
 
     // Light over the whole world. The tint changes with every skin tier.
     static let ambience: [UIColor] = [

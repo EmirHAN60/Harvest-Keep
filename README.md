@@ -37,13 +37,20 @@ Haptics only work on a real iPhone.
 - Drag anywhere to move. The hero cuts ripe wheat automatically.
 - The stack holds 20 bundles at first, then shows **MAX**. The field and the stack grow at waves 4, 7, 10 and 14, up to 50 bundles.
 - Stand in the dashed square to turn bundles into coins.
-- The bottom row buys Militia, Archers, Guardians, castle repairs and castle upgrades.
+- The bottom row buys five soldiers: Militia, Archer, Guardian, Alchemist (splash damage) and Healer. The row above has castle repairs and upgrades.
+- **Guard / Attack** switches the army between holding the castle and moving up the roads.
+- Tap a soldier to control it. It hits harder and faster, while the farmer works alone at 65% speed. **Return to Farmer** switches back.
+- Fallen enemies drop coins. They fly to you at the end of every wave, and you harvest twice as fast for 3 seconds.
+- Delivering 80, 220 and 420 bundles grows the village. It adds army places, and levels 2 and 3 open another enemy road.
+- Every 10th wave brings a boss, announced by a horn.
+- Rainy evenings come and go. They only change the look.
 - Every castle upgrade changes how the castle looks, from a timber fort to a marble castle with golden roofs.
-- Every 10 waves your people and the arriving enemies change their look. The change is only visual.
+- Every 10 waves your people and the arriving enemies change their look, and your soldiers get 25% stronger.
 - The five round buttons are skills. They cost gems: Frost nova, Meteor rain, Battle rage, Gold rush and Magic shield. The first use of each one shows an explanation.
 - When the castle drops to 25% health, the game pauses once per run and offers extra troops for gems, or 3 militia and a small repair for watching a video. The video offer only appears when a video has loaded.
 - You start with 150 gems and get 10 more every 5 waves. More are sold in the gem shop.
-- When the castle falls, tap once to replay. Coins, troops and upgrades reset. Gems and the best score stay.
+- When you are short of gems, a skill can also be paid with a video, twice per run.
+- When the castle falls, a video can bring it back once per run. Otherwise tap **Replay**. Coins, troops and upgrades reset. Gems and the best score stay.
 
 ## Go live
 
@@ -71,7 +78,7 @@ The app must always contain a valid `GADApplicationIdentifier`, or the ads SDK s
 
 What the video gives is `LastStandConfig.videoReward` in `Sources/Config/GameConfig.swift`. Any reward amount set in AdMob is ignored.
 
-How often interstitials appear is set in `Sources/Core/AdPacing.swift`: only after pressing **Replay**, at most after every second run, with at least 3 minutes in between. A rewarded video counts too.
+How often interstitials appear is set in `Sources/Core/AdPacing.swift`: only after pressing **Replay** or **No thanks** in the last stand, at most after every second run, with at least 3 minutes in between. A rewarded video counts too.
 
 ### 3. Gem packs
 
@@ -107,8 +114,8 @@ Gems are saved on the device only. Deleting the app deletes them, and Apple can'
 | `Sources/App` | App entry, view hosting, `GameScene` (run lifecycle, touch, events) |
 | `Config` | `Info.plist` (AdMob and product IDs) and `HarvestKeep.storekit` (fake shop for Xcode) |
 | `Sources/Config` | `GameConfig` (all gameplay numbers and gem prices), `Theme` (colors, font), `MonetizationConfig` (reads `Info.plist`) |
-| `Sources/Core` | Game rules, saved profile and ad pacing, with no SpriteKit dependency |
-| `Sources/Services` | Privacy consent, AdMob interstitials and rewarded videos, and the StoreKit 2 gem store |
+| `Sources/Core` | Game rules, saved profile, ad pacing and sound synthesis, with no SpriteKit dependency |
+| `Sources/Services` | Sound player, privacy consent, AdMob interstitials and rewarded videos, and the StoreKit 2 gem store |
 | `Sources/Rendering` | Isometric projection, procedural art, characters, particles, haptics |
 | `Sources/Input` | Virtual joystick |
 | `Sources/UI` | HUD, purchase and skill buttons, and all cards, including the shop |
@@ -117,11 +124,12 @@ Gems are saved on the device only. Deleting the app deletes them, and Apple can'
 
 ## Make a new game from it
 
-1. Balance: edit `Sources/Config/GameConfig.swift`. Field and stack growth (`FieldConfig.stages`), unit and enemy stats, costs, skills, last stand offers, free gems, and `DifficultyConfig` (`secondsToPeak` and the `peak...` values) are all there.
+1. Balance: edit `Sources/Config/GameConfig.swift`. Field and stack growth (`FieldConfig.stages`), unit and enemy stats, costs, skills, last stand offers, free gems, roads (`LaneConfig`), the village, bosses, weather, soldier control (`ControlConfig`) and `DifficultyConfig` are all there.
 2. Colors: edit `Sources/Config/Theme.swift`.
 3. Shapes: replace function bodies in `SpriteFactory.swift` (props), `CastleArt.swift` (castle levels) and `CharacterLook.swift` (characters). `SkinTier.swift` holds the colors and extras of each 10-wave look.
-4. Words: edit `Resources/Localizable.xcstrings` in Xcode.
-5. Name: change **Display Name** and **Bundle Identifier** in the target settings.
+4. Sounds: change the recipes in `Sources/Core/SoundSynth.swift`. There are no audio files.
+5. Words: edit `Resources/Localizable.xcstrings` in Xcode.
+6. Name: change **Display Name** and **Bundle Identifier** in the target settings.
 
 Add new Swift files from inside Xcode so they join the target.
 

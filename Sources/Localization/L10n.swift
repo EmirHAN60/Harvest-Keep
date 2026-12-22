@@ -21,7 +21,15 @@ enum L10n {
     static var lastStandHint: String { String(localized: "lastStand.hint", defaultValue: "The castle is about to fall. Call for help?") }
     static var watchVideo: String { String(localized: "lastStand.video", defaultValue: "Or watch video") }
     static var watch: String { String(localized: "lastStand.watch", defaultValue: "Watch") }
-    static var fightOn: String { String(localized: "lastStand.decline", defaultValue: "Fight on alone") }
+    static var noThanks: String { String(localized: "lastStand.decline", defaultValue: "No thanks") }
+    static var continueRun: String { String(localized: "over.continue", defaultValue: "Continue") }
+    static var watchToSkip: String { String(localized: "skill.video", defaultValue: "Watch video to skip price") }
+    static var soundOn: String { String(localized: "pause.soundOn", defaultValue: "Sound: on") }
+    static var soundOff: String { String(localized: "pause.soundOff", defaultValue: "Sound: off") }
+    static var bossArrives: String { String(localized: "hud.boss", defaultValue: "The boss is here!") }
+    static var controlling: String { String(localized: "control.title", defaultValue: "Controlling Unit") }
+    static var returnToFarmer: String { String(localized: "control.release", defaultValue: "Return to Farmer") }
+    static var roadOpened: String { String(localized: "hud.road", defaultValue: "Enemies found a new road!") }
     static var shop: String { String(localized: "shop.title", defaultValue: "Gem shop") }
     static var shopNote: String { String(localized: "shop.note", defaultValue: "Gems pay for skills and last stand help.") }
     static var shopOffline: String { String(localized: "shop.offline", defaultValue: "The shop is offline. The game still works.") }
@@ -32,6 +40,9 @@ enum L10n {
     static func biggerField(carry: Int) -> String {
         String(localized: "hud.biggerField", defaultValue: "Bigger field! You carry \(carry)")
     }
+    static func villageGrown(armyPlaces: Int) -> String {
+        String(localized: "hud.village", defaultValue: "Your village grew! Army places: \(armyPlaces)")
+    }
     static func gemsEarned(_ amount: Int) -> String { String(localized: "hud.gemsEarned", defaultValue: "+\(amount) gems") }
     static func best(_ score: Int) -> String { String(localized: "hud.best", defaultValue: "Best \(score)") }
     static func wave(_ number: Int) -> String { String(localized: "hud.wave", defaultValue: "Wave \(number)") }
@@ -41,8 +52,17 @@ enum L10n {
         case .unit(.militia): return String(localized: "unit.militia", defaultValue: "Militia")
         case .unit(.archer): return String(localized: "unit.archer", defaultValue: "Archer")
         case .unit(.guardian): return String(localized: "unit.guardian", defaultValue: "Guardian")
+        case .unit(.alchemist): return String(localized: "unit.alchemist", defaultValue: "Alchemist")
+        case .unit(.healer): return String(localized: "unit.healer", defaultValue: "Healer")
         case .healCastle: return String(localized: "action.heal", defaultValue: "Repair")
         case .upgradeCastle: return String(localized: "action.upgrade", defaultValue: "Upgrade")
+        }
+    }
+
+    static func name(of stance: Stance) -> String {
+        switch stance {
+        case .hold: return String(localized: "stance.hold", defaultValue: "Guard")
+        case .attack: return String(localized: "stance.attack", defaultValue: "Attack")
         }
     }
 

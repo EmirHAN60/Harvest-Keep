@@ -85,6 +85,87 @@ let hp = magic.castleHP
 run(magic, seconds: 9)
 check(magic.castleHP == hp, "shield protects the castle")
 
+// Bosses, coins on the ground and the end of a wave.
+func arrived(_ simulation: GameSimulation) -> Bool { simulation.enemies.contains { $0.kind == .enemy(.boss) } }
+let hunt = GameSimulation(config: sturdy, bestToBeat: 0)
+run(hunt, seconds: waveSeconds * 9 - 1)
+check(!arrived(hunt), "no boss before wave 10")
+run(hunt, seconds: 1.5)
+check(hunt.wave == 10 && arrived(hunt), "wave 10 brings a boss")
+let payer = GameSimulation(config: sturdy, bestToBeat: 0)
+let purse = payer.coins
+payer.dropCoin(5, at: Vec2(0, 0))
+check(payer.coins == purse && payer.looseCoins.count == 1, "enemy coins lie on the ground")
+payer.startFever()
+run(payer, seconds: 2)
+check(payer.coins >= purse + 5 && payer.looseCoins.isEmpty, "coins fly to the hero when a wave ends")
+
+// Village, roads and the army limit.
+let town = GameSimulation(config: sturdy, bestToBeat: 0)
+check(town.openRoads.count == 1 && town.armyCapacity == 12, "a run starts with one road and 12 army places")
+town.delivered = sturdy.village.deliveries[1]
+run(town, seconds: 0.1)
+check(town.villageLevel == 2 && town.openRoads.count == 2 && town.armyCapacity == 16, "village level 2 opens a road and adds places")
+town.coins = 10_000
+while town.purchase(.unit(.militia)) {}
+check(town.units.count == town.armyCapacity && town.state(of: .unit(.militia)) == .maxedOut, "the army stops at its limit")
+
+// Healers and alchemists.
+let camp = GameSimulation(config: sturdy, bestToBeat: 0)
+camp.spawnUnit(.guardian)
+camp.spawnUnit(.healer)
+camp.units[0].hp = 100
+run(camp, seconds: 3)
+check(camp.units[0].hp > 100, "healers heal")
+
+// Playing as a soldier.
+let hero = GameSimulation(config: sturdy, bestToBeat: 0)
+hero.spawnUnit(.guardian)
+let soldier = hero.units[0]
+hero.takeControl(of: soldier.id)
+let post = soldier.position
+for _ in 0..<20 { hero.step(0.05, move: Vec2(0, 1)) }
+check(soldier.position.distance(to: post) > 1.5, "the joystick moves the soldier")
+run(hero, seconds: 40)
+check(hero.delivered > 0, "the farmer works alone meanwhile")
+soldier.hp = 0
+hero.step(0.05, move: .zero)
+check(hero.controlledID == nil, "control returns when the soldier falls")
+
+// Going on after a loss.
+let lost = GameSimulation(config: fragile, bestToBeat: 0)
+while !lost.isOver && lost.elapsed < 300 { lost.step(0.05, move: .zero) }
+lost.continueRun()
+check(!lost.isOver && lost.castleHP > 0 && lost.units.count == 3, "a lost run can continue")
+lost.castleHP = 0
+lost.step(0.05, move: .zero)
+check(lost.isOver && !lost.canContinue, "only once per run")
+
+// Difficulty: a simple player without gems should get past wave 30, but not live forever.
+func simplePlayer() -> Int {
+    let game = GameSimulation(config: .standard, bestToBeat: 0)
+    let order: [PurchaseAction] = [.unit(.militia), .unit(.archer), .upgradeCastle, .unit(.guardian), .unit(.archer), .unit(.alchemist),
+                                   .unit(.healer), .upgradeCastle, .unit(.guardian)]
+    var next = 0
+    while !game.isOver && game.wave < 80 {
+        if game.castleHP < game.castleMaxHP / 2 { game.purchase(.healCastle) }
+        let action = order[next % order.count]
+        if game.purchase(action) || game.state(of: action) == .maxedOut { next += 1 }
+        // Harvests well, but only 60% of the time.
+        game.step(0.05, move: game.elapsed.truncatingRemainder(dividingBy: 10) < 6 ? game.farmerMove() : .zero)
+        _ = game.drainEvents()
+    }
+    return game.wave
+}
+let reached = (0..<5).map { _ in simplePlayer() }.sorted()
+print("a simple player reached waves \(reached)")
+check(reached[2] >= 30 && reached[2] <= 50, "a simple player reaches wave 30 to 50")
+
+// Sound.
+check(SoundEffect.allCases.allSatisfy { effect in
+    SoundSynth.variants(of: effect).allSatisfy { !$0.isEmpty && $0.allSatisfy { $0.isFinite && abs($0) <= 1 } }
+}, "every sound is finite and not too loud")
+
 // Wallet.
 let suite = "HarvestKeepChecks"
 let defaults = UserDefaults(suiteName: suite)!

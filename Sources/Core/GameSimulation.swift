@@ -32,6 +32,11 @@ final class GameSimulation {
     // Station
     var stationQueue = 0
     var dropCooldown = 0.0
+    /// Bundles delivered in this run. They grow the village.
+    var delivered = 0
+    private(set) var villageLevel = 0
+    var looseCoins: [LooseCoin] = []
+    var feverRemaining = 0.0
     var processCooldown = 0.0
 
     // Combat
@@ -41,6 +46,12 @@ final class GameSimulation {
     var units: [Fighter] = []
     var enemies: [Fighter] = []
     var projectiles: [Projectile] = []
+    var stance = Stance.hold
+    /// The soldier the player steers right now, if any.
+    var controlledID: Int?
+    var controlInput = Vec2.zero
+    /// Whether the farmer, working alone, is on the way to the machine.
+    var isFarmerDelivering = false
     var spawnCooldown: Double
     private var lastID = 0
 
@@ -48,6 +59,7 @@ final class GameSimulation {
     var effectRemaining: [SkillKind: Double] = [:]
     var skillCooldown: [SkillKind: Double] = [:]
     var lastStandOffers = 0
+    private(set) var continues = 0
 
     init(config: GameConfig, bestToBeat: Int) {
         self.config = config
@@ -64,6 +76,11 @@ final class GameSimulation {
 
     /// 0 for waves 1 to 10, 1 for waves 11 to 20, and so on.
     var skinTier: Int { max(0, (wave - 1) / config.skins.wavesPerTier) }
+    /// 0 is a clear day, 1 a rainy evening.
+    var rain: Double { config.weather.rain(at: elapsed) }
+    var armyCapacity: Int { config.army.capacity + villageLevel * config.village.armySlotsPerLevel + (castleLevel - 1) * config.castle.armySlotsPerLevel }
+    /// Open roads always come first in `LaneConfig.roads`.
+    var openRoads: ArraySlice<Road> { config.lane.roads.prefix { $0.villageLevel <= villageLevel } }
     var difficulty: Double { curve.level(at: elapsed) }
     var score: Int { killScore + Int(elapsed * config.economy.pointsPerSecond) }
 
@@ -72,9 +89,13 @@ final class GameSimulation {
         guard !isOver, dt > 0 else { return }
         elapsed += dt
         updateWave()
-        updateHero(dt, move: move)
+        // The input goes to the farmer or to the controlled soldier, never to both.
+        controlInput = controlledID == nil ? .zero : move
+        updateHero(dt, move: controlledID == nil ? move : farmerMove())
         updateField(dt)
         updateStation(dt)
+        updateVillage()
+        updateLoot(dt)
         updateSkills(dt)
         updateSpawning(dt)
         updateCombat(dt)
@@ -105,9 +126,11 @@ final class GameSimulation {
             let oldTier = skinTier
             wave = current
             emit(.waveStarted(current))
+            if current > 1 { startFever() }
+            if current % config.boss.everyWaves == 0 { summonBoss() }
             expandField()
             if skinTier != oldTier {
-                units.forEach { $0.skinTier = skinTier }
+                trainSoldiers()
                 emit(.skinsUpgraded(tier: skinTier))
             }
             let milestone = config.gems.wavesPerMilestone
@@ -129,6 +152,29 @@ final class GameSimulation {
         emit(.fieldExpanded(carryCap: carryCap))
     }
 
+    /// Grows the village once enough bundles were delivered. Higher levels open more roads.
+    private func updateVillage() {
+        let level = config.village.deliveries.filter { $0 <= delivered }.count
+        guard level > villageLevel else { return }
+        let roads = openRoads.count
+        villageLevel = level
+        emit(.villageGrown(level: level))
+        if openRoads.count > roads { emit(.roadOpened) }
+    }
+
+    /// Goes on after the castle fell: repairs it, sends help and clears its surroundings.
+    func continueRun() {
+        guard canContinue else { return }
+        continues += 1
+        isOver = false
+        castleHP = 0
+        sweepEnemies()
+        apply(config.lastStand.continueReward)
+        emit(.runContinued)
+    }
+
+    var canContinue: Bool { isOver && continues < config.lastStand.continuesPerRun }
+
     private func updateRecord() {
         guard !hasBeatenBest, bestToBeat > 0, score > bestToBeat else { return }
         hasBeatenBest = true
@@ -139,15 +185,24 @@ final class GameSimulation {
 #if DEBUG
 extension GameSimulation {
     /// Jumps ahead so automated builds can take pictures of later stages.
-    func prepareDemo(wave: Int, castle: Int) {
+    func prepareDemo(wave: Int, castle: Int, village: Int) {
         elapsed = Double(max(wave, 1) - 1) * config.difficulty.waveSeconds
         castleLevel = min(max(castle, 1), config.castle.maxLevel)
         castleHP = castleMaxHP
+        if village > 0 { delivered = config.village.deliveries[min(village, config.village.deliveries.count) - 1] }
+        updateVillage()
         updateWave()
         guard wave > 1 else { return }
-        for kind in [UnitKind.militia, .militia, .archer, .archer, .archer, .archer, .guardian, .guardian] { spawnUnit(kind) }
-        coins += 400
-        _ = drainEvents()
+        // The full army a player would have by now, already in place.
+        let mix = [UnitKind.guardian, .archer, .militia, .alchemist, .archer, .healer]
+        while units.count < armyCapacity { spawnUnit(mix[units.count % mix.count]) }
+        for unit in units { unit.position = rallyPoint(for: unit) }
+        coins += 500
+        // Keeps only the boss, so earlier messages don't cover the pictures.
+        events.removeAll { event in
+            if case .bossSummoned = event { return false }
+            return true
+        }
     }
 }
 #endif

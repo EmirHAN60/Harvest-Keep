@@ -1,11 +1,11 @@
 import Foundation
 
 enum UnitKind: String, CaseIterable {
-    case militia, archer, guardian
+    case militia, archer, guardian, alchemist, healer
 }
 
 enum EnemyKind: String, CaseIterable {
-    case raider, runner, brute
+    case raider, runner, brute, boss
 }
 
 enum FighterKind: Equatable {
@@ -19,7 +19,8 @@ enum PurchaseAction: Hashable {
     case healCastle
     case upgradeCastle
 
-    static let all: [PurchaseAction] = UnitKind.allCases.map(PurchaseAction.unit) + [.healCastle, .upgradeCastle]
+    static let soldiers = UnitKind.allCases.map(PurchaseAction.unit)
+    static let castle: [PurchaseAction] = [.healCastle, .upgradeCastle]
 }
 
 enum PurchaseState: Equatable {
@@ -32,29 +33,35 @@ enum PurchaseState: Equatable {
 final class Fighter {
     let id: Int
     let kind: FighterKind
-    let stats: FighterStats
+    var stats: FighterStats
     /// Units hold this spot when nothing is in reach. Enemies use it as their lane offset.
     let homeSlot: Int
     let laneOffset: Double
+    /// Index into `LaneConfig.roads`. Only enemies use it.
+    let road: Int
     /// Which look this fighter wears. Purely visual.
     var skinTier: Int
     var position: Vec2
     var velocity: Vec2 = .zero
     var hp: Double
     var attackCooldown: Double = 0
+    /// Above zero while a boss is still arriving.
+    var summonRemaining: Double = 0
 
-    init(id: Int, kind: FighterKind, stats: FighterStats, homeSlot: Int, laneOffset: Double, skinTier: Int, position: Vec2) {
+    init(id: Int, kind: FighterKind, stats: FighterStats, homeSlot: Int, laneOffset: Double, road: Int = 0, skinTier: Int, position: Vec2) {
         self.id = id
         self.kind = kind
         self.stats = stats
         self.homeSlot = homeSlot
         self.laneOffset = laneOffset
+        self.road = road
         self.skinTier = skinTier
         self.position = position
         self.hp = stats.maxHP
     }
 
     var isAlive: Bool { hp > 0 }
+    var canBeHit: Bool { isAlive && summonRemaining <= 0 }
 }
 
 struct Projectile {
@@ -63,7 +70,9 @@ struct Projectile {
     let originHeight: Double
     let targetID: Int
     let damage: Double
+    let isCritical: Bool
     let speed: Double
+    let splashRadius: Double
     var position: Vec2
     var lastKnownTarget: Vec2
 
@@ -75,6 +84,15 @@ struct Projectile {
     }
 }
 
+/// A coin that a fallen enemy left on the ground.
+struct LooseCoin {
+    let id: Int
+    let value: Int
+    var position: Vec2
+    /// Flying to the hero.
+    var isPulled = false
+}
+
 /// One-shot notifications the presentation layer turns into juice.
 enum GameEvent {
     case cropCut(cell: Int, position: Vec2)
@@ -83,7 +101,9 @@ enum GameEvent {
     case bundleDelivered
     case coinsEarned(amount: Int, position: Vec2)
     case unitSpawned(position: Vec2)
-    case fighterHit(id: Int, position: Vec2)
+    case fighterHit(id: Int, position: Vec2, amount: Int, isCritical: Bool)
+    case fighterHealed(id: Int, position: Vec2, amount: Int)
+    case splash(position: Vec2)
     case fighterDied(id: Int, kind: FighterKind, position: Vec2)
     case castleShot
     case castleHit(position: Vec2)
@@ -91,11 +111,17 @@ enum GameEvent {
     case castleHealed
     case castleUpgraded
     case waveStarted(Int)
+    case bossSummoned(position: Vec2)
+    case feverStarted
+    case villageGrown(level: Int)
+    case roadOpened
     case fieldExpanded(carryCap: Int)
     case skinsUpgraded(tier: Int)
     case gemsEarned(Int)
     case lastStandReached
     case boostArrived
+    case runContinued
+    case controlChanged
     case peakReached
     case bestBeaten
     case runEnded

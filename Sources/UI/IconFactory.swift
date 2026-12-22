@@ -31,6 +31,10 @@ enum IconFactory {
         })
     }
 
+    static func play() -> SKNode {
+        Shape.polygon([CGPoint(x: -8, y: 12), CGPoint(x: -8, y: -12), CGPoint(x: 13, y: 0)], fill: .white)
+    }
+
     static func replay() -> SKNode {
         let arc = CGMutablePath()
         arc.addArc(center: .zero, radius: 13, startAngle: 0.9, endAngle: 0.1, clockwise: false)
