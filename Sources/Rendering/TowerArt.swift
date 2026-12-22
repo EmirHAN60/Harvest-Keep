@@ -1,103 +1,161 @@
 import SpriteKit
 
 /// The archer towers of the village. They change together with the soldiers, every ten waves:
-/// 1 timber, 2 stone, 3 battlements with a gold band, 4 pale ice stone, 5 dark stone with golden tips.
+/// 1 timber platform, 2 stone tower with a roof, 3 guarded keep, 4 frost spire, 5 dark fort.
+/// Drawn in two halves, so the archer stands between them.
 @MainActor
 enum TowerArt {
-    static func draw(tier: SkinTier) -> SKNode {
-        let art = tier.art
-        let stone = [Theme.trunk.shaded(1.3), Theme.stone.shaded(0.86), Theme.stone, UIColor(hex: 0xD6E8F2), UIColor(hex: 0x6B6780)][art]
-        let height = 58 + CGFloat(art) * 5
-        let deck = height + 7
+    private struct Plan {
+        let height: CGFloat
+        let half: Double
+        let stone: UIColor
+        let roof: UIColor
+        let cloth: UIColor
+    }
 
-        var parts: [SKNode] = [
-            Shape.soft(width: 96, height: 54, alpha: 0.45),
-            Shape.box(size: Vec2(1.0, 1.0), height: 7, color: Theme.rock.shaded(0.85)),
-            Shape.box(size: Vec2(0.76, 0.76), height: height - 7, base: 7, color: stone)
-        ]
-        parts += art == 0 ? braces(height: height) : courses(height: height)
-        // The door and a slit on the two visible faces.
-        parts.append(face(.left, from: -0.13, to: 0.13, bottom: 7, top: 25, fill: Theme.door))
-        parts.append(face(.right, from: -0.05, to: 0.05, bottom: height * 0.55, top: height * 0.55 + 13, fill: art >= 2 ? Theme.windowLit : Theme.windowDark))
-        parts.append(Shape.box(size: Vec2(1.04, 1.04), height: 7, base: height, color: stone.shaded(1.08)))
-        if art >= 2 { parts.append(Shape.box(size: Vec2(1.06, 1.06), height: 2.5, base: height, color: tier.trim)) }
+    private static func plan(_ tier: SkinTier) -> Plan {
+        switch tier.art {
+        case 0: return Plan(height: 56, half: 0.42, stone: Theme.wood, roof: Theme.wood, cloth: Theme.bundleBand)
+        case 1: return Plan(height: 62, half: 0.42, stone: UIColor(hex: 0xA3A5A4), roof: Theme.roof, cloth: Theme.roof)
+        case 2: return Plan(height: 68, half: 0.45, stone: UIColor(hex: 0xB9B1A0), roof: UIColor(hex: 0x8E3A33), cloth: UIColor(hex: 0x97313A))
+        case 3: return Plan(height: 73, half: 0.45, stone: UIColor(hex: 0x93A9B5), roof: UIColor(hex: 0x3C6E92), cloth: UIColor(hex: 0x3C6E92))
+        default: return Plan(height: 78, half: 0.48, stone: UIColor(hex: 0x565064), roof: UIColor(hex: 0x2C2440), cloth: UIColor(hex: 0x34284C))
+        }
+    }
 
-        parts.append(contentsOf: battlements([Vec2(-0.43, -0.43), Vec2(0, -0.43), Vec2(-0.43, 0), Vec2(0.43, -0.43), Vec2(-0.43, 0.43)], base: deck, color: stone))
-        parts.append(archer(tier: tier, feet: deck))
-        parts.append(contentsOf: battlements([Vec2(0.43, 0), Vec2(0, 0.43), Vec2(0.43, 0.43)], base: deck, color: stone))
-        parts.append(banner(tier: tier, top: height - 4))
+    /// How high above the ground the archer stands.
+    static func platformHeight(tier: SkinTier) -> CGFloat { plan(tier).height }
+
+    // MARK: Back half
+
+    /// Everything the archer stands in front of.
+    static func base(tier: SkinTier) -> SKNode {
+        let plan = plan(tier), half = plan.half, isTimber = tier.art == 0
+        let deck = isTimber ? Theme.wood : plan.stone.shaded(1.06)
+        var parts: [SKNode] = [Shape.soft(width: 96, height: 54)]
+        parts += isTimber ? scaffold(plan) : stoneShaft(plan, tier: tier)
+        parts.append(Shape.box(size: Vec2(half * 2 + 0.24, half * 2 + 0.24), height: 5, base: plan.height, color: deck))
+        parts += parapet(tier: tier, half: half + 0.08, base: plan.height + 5, color: deck, isFront: false)
         return Shape.group(parts)
     }
 
-    // MARK: Parts
-
-    private enum Side { case left, right }
-
-    /// A flat patch on one of the two walls facing the camera. `from` and `to` are tiles along the wall.
-    private static func face(_ side: Side, from: Double, to: Double, bottom: CGFloat, top: CGFloat, fill: UIColor) -> SKNode {
-        let half = 0.385
-        func point(_ along: Double, _ z: CGFloat) -> CGPoint {
-            IsoProjection.point(side == .left ? Vec2(along, half) : Vec2(half, -along), height: z)
-        }
-        return Shape.polygon([point(from, bottom), point(to, bottom), point(to, top), point(from, top)], fill: fill)
+    /// A point on one of the two visible walls. `along` runs along the wall in tiles.
+    private static func point(_ isLeft: Bool, _ along: Double, _ z: CGFloat, half: Double) -> CGPoint {
+        IsoProjection.point(isLeft ? Vec2(along, half) : Vec2(half, along), height: z)
     }
 
-    /// Crossed beams on the timber tower.
-    private static func braces(height: CGFloat) -> [SKNode] {
-        let color = Theme.trunk.shaded(0.72)
-        var lines: [SKNode] = []
-        for side in [-1.0, 1.0] {
-            func point(_ along: Double, _ z: CGFloat) -> CGPoint {
-                IsoProjection.point(side < 0 ? Vec2(along, 0.385) : Vec2(0.385, along), height: z)
+    private static func scaffold(_ plan: Plan) -> [SKNode] {
+        let half = plan.half, height = plan.height
+        func post(_ x: Double, _ y: Double, _ light: CGFloat, _ width: CGFloat) -> SKNode {
+            Shape.line([IsoProjection.point(Vec2(x, y), height: 4), IsoProjection.point(Vec2(x * 0.9, y * 0.9), height: height)],
+                       color: Theme.wood.shaded(light), width: width)
+        }
+        var parts: [SKNode] = [
+            Shape.box(size: Vec2(0.98, 0.98), height: 6, color: Theme.rock),
+            Shape.stoneRows(halfWidth: 0.49, halfDepth: 0.49, base: 0, height: 6, step: 6),
+            post(-half, -half, 0.8, 5), post(half, -half, 0.8, 5), post(-half, half, 0.8, 5)
+        ]
+        for isLeft in [true, false] {
+            func beam(_ from: (Double, CGFloat), _ to: (Double, CGFloat), _ light: CGFloat) {
+                parts.append(Shape.line([point(isLeft, from.0, from.1, half: half), point(isLeft, to.0, to.1, half: half)],
+                                        color: Theme.wood.shaded(light), width: 3))
             }
-            lines.append(Shape.line([point(-0.36, 30), point(0.36, height - 4)], color: color, width: 2.6))
-            lines.append(Shape.line([point(0.36, 30), point(-0.36, height - 4)], color: color, width: 2.6))
-            lines.append(Shape.line([point(-0.36, 29), point(0.36, 29)], color: color, width: 2.6))
+            beam((-half, 10), (half, height - 12), 0.75)
+            beam((half, 10), (-half, height - 12), 1)
+            beam((-half, 30), (half, 30), 1)
         }
-        return lines
+        parts.append(post(half, half, 1.15, 5.5))
+        return parts
     }
 
-    /// Thin joints that make the walls read as stone blocks.
-    private static func courses(height: CGFloat) -> [SKNode] {
-        var lines: [SKNode] = []
-        let color = UIColor.black.withAlphaComponent(0.16)
-        for (row, z) in stride(from: CGFloat(17), to: height - 2, by: 10).enumerated() {
-            lines.append(Shape.line([IsoProjection.point(Vec2(-0.38, 0.38), height: z), IsoProjection.point(Vec2(0.38, 0.38), height: z),
-                                     IsoProjection.point(Vec2(0.38, -0.38), height: z)], color: color, width: 1))
-            let shift = row % 2 == 0 ? 0.12 : -0.14
-            for spot in [Vec2(shift, 0.38), Vec2(0.38, shift)] {
-                lines.append(Shape.line([IsoProjection.point(spot, height: z), IsoProjection.point(spot, height: z + 10)], color: color, width: 1))
+    private static func stoneShaft(_ plan: Plan, tier: SkinTier) -> [SKNode] {
+        let half = plan.half, height = plan.height, stone = plan.stone
+        var parts: [SKNode] = [
+            Shape.box(size: Vec2(half * 2 + 0.26, half * 2 + 0.26), height: 9, color: stone.shaded(0.82)),
+            Shape.stoneRows(halfWidth: half + 0.13, halfDepth: half + 0.13, base: 0, height: 9, step: 9),
+            Shape.box(size: Vec2(half * 2, half * 2), height: height - 9, base: 9, color: stone),
+            Shape.stoneRows(halfWidth: half, halfDepth: half, base: 9, height: height - 9, step: 9)
+        ]
+        for along in [-half, half] {
+            parts.append(Shape.line([point(true, along, 9, half: half), point(true, along, height, half: half)], color: stone.shaded(0.75), width: 2))
+        }
+        for isLeft in [true, false] {
+            let slit = point(isLeft, 0, height * 0.56, half: half), isLit = tier.art >= 2
+            if isLit { parts.append(Shape.soft(width: 18, height: 26, color: Theme.windowLit, alpha: 0.5, at: slit)) }
+            parts.append(Shape.bar(slit.x - 2, slit.y - 7, 4, 14, 1.5, isLit ? Theme.windowLit : Theme.windowDark))
+        }
+        if tier.art >= 2 { parts += [true, false].map { banner(isLeft: $0, plan: plan, trim: tier.trim) } }
+        if tier.art >= 3 {
+            // Spikes on the foot of the tower.
+            for isLeft in [true, false] {
+                for along in [-half, half] {
+                    let foot = point(isLeft, along, 14, half: half + 0.13)
+                    parts.append(Shape.poly([(foot.x - 4, foot.y - 6), (foot.x, foot.y + 13), (foot.x + 4, foot.y - 6)], tier.trim))
+                }
             }
         }
-        return lines
+        return parts
     }
 
-    private static func battlements(_ spots: [Vec2], base: CGFloat, color: UIColor) -> [SKNode] {
-        spots.map { Shape.box(center: $0, size: Vec2(0.2, 0.2), height: 9, base: base, color: color.shaded(1.1)) }
-    }
-
-    /// The archer on duty, seen from the waist up behind the battlements.
-    private static func archer(tier: SkinTier, feet: CGFloat) -> SKNode {
-        let cloth = tier.cloth(UIColor(hex: 0x3F9B5A))
-        let bow = CGMutablePath()
-        bow.addArc(center: CGPoint(x: 9, y: feet + 14), radius: 11, startAngle: -1.2, endAngle: 1.2, clockwise: false)
-        let wood = SKShapeNode(path: bow)
-        wood.strokeColor = tier.weaponGlow ?? Theme.wood
-        wood.lineWidth = 2.4
-        wood.lineCap = .round
+    /// A hanging cloth right under the platform.
+    private static func banner(isLeft: Bool, plan: Plan, trim: UIColor) -> SKNode {
+        let top = plan.height - 5
+        func spot(_ along: Double, _ z: CGFloat) -> CGPoint { point(isLeft, along, z, half: plan.half + 0.02) }
         return Shape.group([
-            Shape.roundedRect(CGRect(x: -7, y: feet + 1, width: 14, height: 17), radius: 4, fill: cloth),
-            Shape.roundedRect(CGRect(x: 1, y: feet + 1, width: 6, height: 17), radius: 3, fill: cloth.shaded(0.8)),
-            Shape.ellipse(width: 14, height: 14, fill: Theme.skin, at: CGPoint(x: 0, y: feet + 23)),
-            Shape.polygon([CGPoint(x: -9, y: feet + 23), CGPoint(x: 9, y: feet + 24), CGPoint(x: 3, y: feet + 35), CGPoint(x: -5, y: feet + 33)], fill: cloth.shaded(0.9)),
-            wood
+            Shape.polygon([spot(-0.15, top), spot(0.15, top), spot(0.15, top - 22), spot(0, top - 17), spot(-0.15, top - 22)], fill: plan.cloth),
+            Shape.line([spot(-0.18, top), spot(0.18, top)], color: trim, width: 2)
         ])
     }
 
-    /// A hanging cloth in the color of the current look.
-    private static func banner(tier: SkinTier, top: CGFloat) -> SKNode {
-        func point(_ along: Double, _ z: CGFloat) -> CGPoint { IsoProjection.point(Vec2(0.4, along), height: z) }
-        return Shape.polygon([point(0.3, top), point(0.12, top), point(0.12, top - 20), point(0.21, top - 26), point(0.3, top - 20)],
-                             fill: tier.trim, stroke: tier.trim.shaded(0.6), lineWidth: 0.8)
+    /// The low wall along the two back edges or the two front edges of the platform.
+    private static func parapet(tier: SkinTier, half: Double, base: CGFloat, color: UIColor, isFront: Bool) -> [SKNode] {
+        let edge = isFront ? half : -half, isTimber = tier.art == 0
+        var parts: [SKNode] = []
+        if !isTimber {
+            parts.append(Shape.box(center: Vec2(0, edge), size: Vec2(half * 2 + 0.1, 0.12), height: 5, base: base, color: color))
+            parts.append(Shape.box(center: Vec2(edge, 0), size: Vec2(0.12, half * 2 + 0.1), height: 5, base: base, color: color))
+        }
+        let size = isTimber ? Vec2(0.08, 0.08) : Vec2(0.17, 0.17), height: CGFloat = isTimber ? 11 : 7, lift: CGFloat = isTimber ? 0 : 5
+        for along in [-half, 0, half] {
+            parts.append(Shape.box(center: Vec2(along, edge), size: size, height: height, base: base + lift, color: color))
+            if along != edge { parts.append(Shape.box(center: Vec2(edge, along), size: size, height: height, base: base + lift, color: color)) }
+        }
+        func rails(_ offset: Double, _ z: CGFloat, _ color: UIColor, _ width: CGFloat) {
+            for (from, to) in [(Vec2(-half, offset), Vec2(half, offset)), (Vec2(offset, -half), Vec2(offset, half))] {
+                parts.append(Shape.line([IsoProjection.point(from, height: z), IsoProjection.point(to, height: z)], color: color, width: width))
+            }
+        }
+        if isTimber { rails(edge, base + 9, color.shaded(1.15), 3) }
+        if tier.art >= 2, isFront { rails(half + 0.06, base + 1, tier.trim, 2) }
+        return parts
+    }
+
+    // MARK: Front half
+
+    /// Drawn over the archer: the front parapet, corner posts and the roof or the flag.
+    static func front(tier: SkinTier) -> SKNode {
+        let plan = plan(tier), half = plan.half + 0.08, deck = plan.height + 5
+        let color = tier.art == 0 ? Theme.wood : plan.stone.shaded(1.06)
+        var parts = parapet(tier: tier, half: half, base: deck, color: color, isFront: true)
+        if tier.art == 0 {
+            let foot = IsoProjection.point(Vec2(-half, -half), height: deck)
+            parts.append(Shape.stroke([(foot.x, foot.y), (foot.x, foot.y + 62)], Theme.wood, 2.5))
+            parts.append(Shape.poly([(foot.x + 1, foot.y + 62), (foot.x + 20, foot.y + 56), (foot.x + 1, foot.y + 49)], plan.cloth))
+            return Shape.group(parts)
+        }
+        for corner in [Vec2(-half, half), Vec2(half, -half), Vec2(half, half)] {
+            parts.append(Shape.line([IsoProjection.point(corner, height: deck), IsoProjection.point(corner, height: deck + 38)], color: Theme.trunk, width: 3))
+        }
+        let base = plan.height + 42, eaves = half + 0.12, rise = 22 + CGFloat(tier.art) * 5, tip = base + rise
+        parts.append(CastleArt.roof(center: .zero, half: eaves, base: base, height: rise, color: plan.roof))
+        parts.append(Shape.line([Vec2(-eaves, eaves), Vec2(eaves, eaves), Vec2(eaves, -eaves)].map { IsoProjection.point($0, height: base) },
+                                color: tier.art >= 2 ? tier.trim : Theme.trunk, width: 2.6))
+        if tier.art >= 3 {
+            parts.append(Shape.soft(width: 46, height: 46, color: tier.trim, alpha: 0.7, at: CGPoint(x: 0, y: tip + 5)))
+            parts.append(Shape.poly([(0, tip - 3), (5, tip + 6), (0, tip + 18), (-5, tip + 6)], tier.trim))
+        } else {
+            parts.append(Shape.oval(7, 7, tier.art == 2 ? Theme.coin : Theme.steel, 0, tip))
+        }
+        return Shape.group(parts)
     }
 }

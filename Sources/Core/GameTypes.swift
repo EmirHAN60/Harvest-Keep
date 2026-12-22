@@ -112,7 +112,7 @@ enum GameEvent {
     case splash(position: Vec2)
     case fighterDied(id: Int, kind: FighterKind, position: Vec2)
     case castleShot
-    case towerShot(index: Int)
+    case towerShot(index: Int, target: Vec2)
     case castleHit(position: Vec2)
     case shieldBlocked(position: Vec2)
     case castleHealed

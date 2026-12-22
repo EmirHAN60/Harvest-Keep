@@ -20,7 +20,7 @@ final class ActionButton: SKNode {
         isFlat = size.height < 60
         let rect = CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height)
         glow = Shape.roundedRect(rect, radius: 15, fill: Theme.panel, stroke: Theme.coin, lineWidth: 2.5)
-        coin = baker.sprite("coin", draw: SpriteFactory.coin)
+        coin = baker.sprite("coin", finish: .figure, draw: SpriteFactory.coin)
         super.init()
         addChild(content)
         content.addChild(glow)

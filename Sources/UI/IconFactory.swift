@@ -27,21 +27,23 @@ enum IconFactory {
 
     static func pickaxe() -> SKNode {
         let head = CGMutablePath()
-        head.move(to: CGPoint(x: -17, y: 3))
-        head.addQuadCurve(to: CGPoint(x: 17, y: 3), control: CGPoint(x: 0, y: 23))
-        head.addQuadCurve(to: CGPoint(x: -17, y: 3), control: CGPoint(x: 0, y: 11))
+        head.move(to: CGPoint(x: -19, y: 5))
+        head.addQuadCurve(to: CGPoint(x: 0, y: 19), control: CGPoint(x: -9, y: 19))
+        head.addQuadCurve(to: CGPoint(x: 19, y: 5), control: CGPoint(x: 9, y: 19))
+        head.addQuadCurve(to: CGPoint(x: 0, y: 11.5), control: CGPoint(x: 8, y: 12))
+        head.addQuadCurve(to: CGPoint(x: -19, y: 5), control: CGPoint(x: -8, y: 12))
         head.closeSubpath()
         let blade = SKShapeNode(path: head)
-        blade.fillColor = Theme.stone
-        blade.strokeColor = Theme.rock.shaded(0.6)
+        blade.fillColor = Theme.steel
+        blade.strokeColor = Theme.outline
         blade.lineWidth = 1.2
         let icon = Shape.group([
-            Shape.roundedRect(CGRect(x: -2.6, y: -18, width: 5.2, height: 32), radius: 2.4, fill: Theme.wood),
-            Shape.roundedRect(CGRect(x: -2.6, y: -18, width: 1.8, height: 32), radius: 0.9, fill: Theme.wood.shaded(1.25)),
+            Shape.stroke([(0, -20), (0, 15)], Theme.wood.shaded(0.7), 6),
+            Shape.stroke([(0, -20), (0, 15)], Theme.wood.shaded(1.35), 3.5),
             blade,
-            Shape.roundedRect(CGRect(x: -4.5, y: 7, width: 9, height: 9), radius: 2, fill: Theme.rock)
+            Shape.bar(-3.5, 10, 7, 10, 1.5, Theme.steel.shaded(0.7))
         ])
-        icon.zRotation = -0.6
+        icon.zRotation = -.pi / 4
         return icon
     }
 
@@ -126,9 +128,9 @@ enum IconFactory {
     static func portrait(_ kind: UnitKind) -> SKNode {
         let look = CharacterLook.unit(kind, tier: 0)
         let torso = look.drawTorso()
-        torso.position = CGPoint(x: -3, y: -26)
+        torso.position = CGPoint(x: -3, y: -28)
         let weapon = look.drawWeapon()
-        weapon.position = CGPoint(x: 11, y: -8)
+        weapon.position = CGPoint(x: 8, y: -10)
         weapon.zRotation = -0.3
         let icon = Shape.group([torso, weapon])
         icon.setScale(0.78)

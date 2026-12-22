@@ -5,45 +5,50 @@ enum Theme {
     static let font = "AvenirNext-Heavy"
 
     // Ground
-    static let grass = UIColor(hex: 0x7CC576)
-    static let grassPatch = UIColor(hex: 0x6DB868)
-    static let lane = UIColor(hex: 0xD9B98A)
-    static let laneEdge = UIColor(hex: 0xC4A273)
-    static let yard = UIColor(hex: 0xEBD3A4)
-    static let soil = UIColor(hex: 0x7A5138)
-    static let furrow = UIColor(hex: 0x6A442E)
-    static let fence = UIColor(hex: 0xB9784F)
+    static let grass = UIColor(hex: 0x7FA259)
+    static let grassPatch = UIColor(hex: 0x6E924D)
+    static let lane = UIColor(hex: 0xB99A6E)
+    static let laneEdge = UIColor(hex: 0x94774F)
+    static let yard = UIColor(hex: 0xC9B084)
+    static let soil = UIColor(hex: 0x5E4331)
+    static let furrow = UIColor(hex: 0x4C3526)
+    static let fence = UIColor(hex: 0x85603F)
+    static let paving = UIColor(hex: 0xA7A299)
+    static let curb = UIColor(hex: 0x7E7A72)
 
     // Props
-    static let cropRipe = UIColor(hex: 0xF2B632)
-    static let cropTip = UIColor(hex: 0xFFD968)
-    static let cropYoung = UIColor(hex: 0x7FB347)
-    static let bundle = UIColor(hex: 0xF0C766)
-    static let bundleBand = UIColor(hex: 0xC2502E)
-    static let leaf = UIColor(hex: 0x3F9B5A)
-    static let trunk = UIColor(hex: 0x7B4F35)
-    static let machine = UIColor(hex: 0x2FA7A0)
-    static let machineAccent = UIColor(hex: 0xF5F1E6)
-    static let stone = UIColor(hex: 0xC9CED8)
-    static let roof = UIColor(hex: 0x4A6FD8)
-    static let door = UIColor(hex: 0x6B4630)
-    static let rock = UIColor(hex: 0x9AA3B2)
-    static let water = UIColor(hex: 0x4FB3E8)
-    static let flowers: [UIColor] = [0xFFFFFF, 0xFFD23F, 0xFF8FA3, 0xB98CFF].map { UIColor(hex: $0) }
+    static let cropRipe = UIColor(hex: 0xCE9B35)
+    static let cropTip = UIColor(hex: 0xEBC562)
+    static let cropYoung = UIColor(hex: 0x7A9445)
+    static let bundle = UIColor(hex: 0xD8AE55)
+    static let bundleBand = UIColor(hex: 0x9A4229)
+    static let leaf = UIColor(hex: 0x466F3D)
+    static let trunk = UIColor(hex: 0x5C4331)
+    static let machine = UIColor(hex: 0x4F7772)
+    static let machineAccent = UIColor(hex: 0xE2DACA)
+    static let stone = UIColor(hex: 0xB3B3AE)
+    static let roof = UIColor(hex: 0x3F5B9A)
+    static let door = UIColor(hex: 0x55392A)
+    static let rock = UIColor(hex: 0x8D8F90)
+    static let water = UIColor(hex: 0x4A8FB0)
+    static let flowers: [UIColor] = [0xF0ECDD, 0xE3BC49, 0xC97A83, 0x9C86BE].map { UIColor(hex: $0) }
 
     // Castle, one entry per upgrade level
-    static let castleWalls: [UIColor] = [0xB07B4F, 0xB9BFCA, 0xC9CED8, 0xD3D3DE, 0xE9E3D6, 0xF4EEDF].map { UIColor(hex: $0) }
-    static let castleRoofs: [UIColor] = [0xD9A441, 0x5C84C9, 0x4A6FD8, 0xC2483F, 0x7A4FC9, 0xF0B429].map { UIColor(hex: $0) }
+    static let castleWalls: [UIColor] = [0x8A6442, 0xA3A5A4, 0xB2B1AA, 0xBCB8AE, 0xCFC5B0, 0xDDD3BC].map { UIColor(hex: $0) }
+    static let castleRoofs: [UIColor] = [0xA98245, 0x4A6590, 0x3F5B9A, 0x97413A, 0x5E4691, 0xC4933A].map { UIColor(hex: $0) }
     static let flags: [UIColor] = [0xFFFFFF, 0x7EE081, 0x5CC8FF, 0xFF9F43, 0xB98CFF, 0xFFD23F].map { UIColor(hex: $0) }
     static let windowDark = UIColor(hex: 0x3A3F55)
     static let windowLit = UIColor(hex: 0xFFE28A)
 
+    /// The thin line around characters and buildings, and the joints between stones.
+    static let outline = UIColor(hex: 0x1E1B22)
+
     // Characters
-    static let skin = UIColor(hex: 0xF3C39A)
-    static let pants = UIColor(hex: 0x3C4257)
+    static let skin = UIColor(hex: 0xD9A582)
+    static let pants = UIColor(hex: 0x3A3A44)
     static let potion = UIColor(hex: 0x9BE33F)
-    static let steel = UIColor(hex: 0xDCE3EC)
-    static let wood = UIColor(hex: 0x8C5A3A)
+    static let steel = UIColor(hex: 0xC3C9CF)
+    static let wood = UIColor(hex: 0x74502F)
 
     // Interface
     static let panel = UIColor(hex: 0x232946)

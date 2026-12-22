@@ -94,7 +94,7 @@ final class HUDNode: SKNode {
             button.position = CGPoint(x: column(index, of: SkillKind.allCases.count).x, y: skillY)
             return button
         }
-        coinIcon = baker.sprite("coin", draw: SpriteFactory.coin)
+        coinIcon = baker.sprite("coin", finish: .figure, draw: SpriteFactory.coin)
         gemIcon = baker.sprite("gem", draw: SpriteFactory.gem)
         alarm = SKShapeNode(rect: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height))
         pauseCenter = CGPoint(x: right - 19, y: top - 19)
@@ -189,7 +189,7 @@ final class HUDNode: SKNode {
 
     func flyCoin(from point: CGPoint) {
         guard flying.count < 24 else { return }
-        let sprite = baker.sprite("coin", draw: SpriteFactory.coin)
+        let sprite = baker.sprite("coin", finish: .figure, draw: SpriteFactory.coin)
         sprite.position = point
         sprite.zPosition = 30
         addChild(sprite)
@@ -351,7 +351,7 @@ final class HUDNode: SKNode {
         let back = Shape.roundedRect(CGRect(x: left - 4, y: y - height / 2, width: place.width, height: height), radius: 14, fill: Theme.panel)
         back.zPosition = 10
         addChild(back)
-        let bundle = baker.sprite("bundle", draw: SpriteFactory.bundle)
+        let bundle = baker.sprite("bundle", finish: .figure, draw: SpriteFactory.bundle)
         bundle.position = CGPoint(x: left + 13, y: y - 4)
         bundle.setScale(0.75)
         bundle.zPosition = 11

@@ -31,6 +31,9 @@
 		B32132DD5D7DB47B10ACF9FA0C2DCDFC /* Shape.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CFAD0DF4C8E7A04E9EF24A30D0460AF /* Shape.swift */; };
 		B51BCCDAD2F3EEFE1C42060522FD3969 /* GroundNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC0D26A633F0F2733157B825EC07FD5 /* GroundNode.swift */; };
 		F9376395DF73E7E4B3737E2C /* TowerArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA395F3A344B54D4BD289422 /* TowerArt.swift */; };
+		C0F1000000000000000000A3 /* Finish.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F1000000000000000000B3 /* Finish.swift */; };
+		C0F1000000000000000000A2 /* TowerNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F1000000000000000000B2 /* TowerNode.swift */; };
+		C0F1000000000000000000A1 /* Cover.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F1000000000000000000B1 /* Cover.swift */; };
 		96B57A451FC24B4F20500F9BE5968D1A /* VillageNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A72ABA6E9779A05FA325990B19F0421 /* VillageNode.swift */; };
 		B7F18F9B18AC6907CA2F83360270E4C8 /* StackNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5079B8C9B6D2CD332794D0BA637E642A /* StackNode.swift */; };
 		C1EA36B86267D0BB76D609E94B1A6AAC /* GameSimulation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F864E9B5228E62AA953E0D9091C5EA6 /* GameSimulation.swift */; };
@@ -67,6 +70,9 @@
 /* Begin PBXFileReference section */
 		0BC0D26A633F0F2733157B825EC07FD5 /* GroundNode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GroundNode.swift; sourceTree = "<group>"; };
 		DA395F3A344B54D4BD289422 /* TowerArt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TowerArt.swift; sourceTree = "<group>"; };
+		C0F1000000000000000000B3 /* Finish.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Finish.swift; sourceTree = "<group>"; };
+		C0F1000000000000000000B2 /* TowerNode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TowerNode.swift; sourceTree = "<group>"; };
+		C0F1000000000000000000B1 /* Cover.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Cover.swift; sourceTree = "<group>"; };
 		0A72ABA6E9779A05FA325990B19F0421 /* VillageNode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VillageNode.swift; sourceTree = "<group>"; };
 		0D8DE2BF6131030180CE755A44D43D13 /* L10n.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
 		1617FE2EA10C6B9EEB8514F8483483CD /* ActionButton.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ActionButton.swift; sourceTree = "<group>"; };
@@ -265,6 +271,9 @@
 				39DFE18B1A61640A88809D2527FB2FA7 /* FieldNode.swift */,
 				0BC0D26A633F0F2733157B825EC07FD5 /* GroundNode.swift */,
 				DA395F3A344B54D4BD289422 /* TowerArt.swift */,
+				C0F1000000000000000000B3 /* Finish.swift */,
+				C0F1000000000000000000B2 /* TowerNode.swift */,
+				C0F1000000000000000000B1 /* Cover.swift */,
 				0A72ABA6E9779A05FA325990B19F0421 /* VillageNode.swift */,
 				2C2E89527759687F9EB097BCF538E6F5 /* Haptics.swift */,
 				883B45E5DEA7275FC03B0360599511B8 /* IsoProjection.swift */,
@@ -406,6 +415,9 @@
 				1F516EF62622D6843BCC8C09282D3F4E /* FieldNode.swift in Sources */,
 				B51BCCDAD2F3EEFE1C42060522FD3969 /* GroundNode.swift in Sources */,
 				F9376395DF73E7E4B3737E2C /* TowerArt.swift in Sources */,
+				C0F1000000000000000000A3 /* Finish.swift in Sources */,
+				C0F1000000000000000000A2 /* TowerNode.swift in Sources */,
+				C0F1000000000000000000A1 /* Cover.swift in Sources */,
 				96B57A451FC24B4F20500F9BE5968D1A /* VillageNode.swift in Sources */,
 				C34842909E5D1BEE8197C276A7AD737D /* Haptics.swift in Sources */,
 				723BF5AAF1FEFC44159C38132BEE6347 /* IsoProjection.swift in Sources */,

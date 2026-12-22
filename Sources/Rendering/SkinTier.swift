@@ -30,7 +30,7 @@ struct SkinTier {
     var hasShoulders: Bool { art >= 1 }
     var hasEmblem: Bool { art >= 2 }
     var hasCrest: Bool { art >= 3 }
-    var hasWings: Bool { art >= 4 }
+    var hasSpikes: Bool { art >= 4 }
     /// Each tier stands a little taller.
     var scale: CGFloat { 1 + CGFloat(art) * 0.045 }
 

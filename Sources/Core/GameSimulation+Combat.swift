@@ -238,7 +238,7 @@ extension GameSimulation {
                   target.position.distance(to: position) <= settings.range else { continue }
             towers[index].cooldown = towerInterval
             launch(from: position, height: settings.shotHeight, at: target, damage: towerDamage, isCritical: false, speed: settings.projectileSpeed)
-            emit(.towerShot(index: index))
+            emit(.towerShot(index: index, target: target.position))
         }
     }
 

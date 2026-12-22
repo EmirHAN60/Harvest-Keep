@@ -502,8 +502,8 @@ final class GameScene: SKScene {
                 reactToDeath(of: kind)
             case .castleShot:
                 break
-            case .towerShot(let index):
-                world.showTowerShot(index)
+            case .towerShot(let index, let target):
+                world.showTowerShot(index, at: target)
             case .castleHit(let position):
                 world.showCastleHit(at: position)
                 sound.play(.castleHit, volume: 0.7, spacing: 0.15)

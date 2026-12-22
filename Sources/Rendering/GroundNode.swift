@@ -11,23 +11,28 @@ final class GroundNode: SKNode {
     private var roads: [SKNode] = []
     private var puddles: [SKNode] = []
     private var openRoads: [Road] = []
+    private var towers: [Vec2] = []
+    /// Trees and the windmill, with their height.
+    private(set) var covers: [(cover: Cover, height: CGFloat)] = []
     private var yardEdge = Vec2.zero
     private var time: CGFloat = 0
     private var clouds: [SKSpriteNode] = []
-    private static let windmill = Vec2(1.4, 5.2)
+    private static let windmill = Vec2(-1.6, 2.4)
 
     init(simulation: GameSimulation, baker: TextureBaker) {
         config = simulation.config
         self.baker = baker
-        sails = baker.sprite("sails", draw: SpriteFactory.sails)
+        sails = baker.sprite("sails", finish: .building, draw: SpriteFactory.sails)
         super.init()
         drawLand()
         roads = config.lane.roads.enumerated().map { drawRoad($1, isMain: $0 == 0) }
+        addPavedRoad()
+        addTexture()
         placePuddles()
         placeScenery()
         placeClouds()
         showYard(side: simulation.fieldSide)
-        showRoads(Array(simulation.openRoads))
+        show(roads: Array(simulation.openRoads), towers: simulation.towers)
     }
 
     @available(*, unavailable)
@@ -64,9 +69,10 @@ final class GroundNode: SKNode {
         clearScenery()
     }
 
-    /// Shows the roads that are open now and clears trees off them.
-    func showRoads(_ open: [Road]) {
+    /// Shows the roads that are open now and clears trees off them and away from the towers.
+    func show(roads open: [Road], towers built: [Tower]) {
         openRoads = open
+        towers = built.map(\.position)
         for (index, road) in roads.enumerated() { road.isHidden = index >= open.count }
         clearScenery()
     }
@@ -76,6 +82,7 @@ final class GroundNode: SKNode {
             let isInside = item.ground.x > yardMin.x && item.ground.y > yardMin.y
                 && item.ground.x < yardEdge.x + 1 && item.ground.y < yardEdge.y + 1
             item.sprite.isHidden = isInside || openRoads.contains { $0.covers(item.ground, margin: 0.9) }
+                || towers.contains { ($0 - item.ground).length < 1.3 }
         }
     }
 
@@ -118,7 +125,7 @@ final class GroundNode: SKNode {
         for index in 0..<(isMain ? 46 : 28) {
             let across = Double((index * 29) % 41) / 41 * (half * 2) - half
             let spot = IsoProjection.point(road.endPoint + road.outward * (Double(index) * 0.42 + 1) + road.sideways * across)
-            let size = CGFloat(5 + (index * 7) % 6)
+            let size = CGFloat(3 + (index * 7) % 5)
             let color = index % 3 == 0 ? Theme.rock : Theme.laneEdge
             layers.append(Shape.ellipse(width: size, height: size * 0.55, fill: color.withAlphaComponent(0.8), at: spot))
         }
@@ -129,26 +136,63 @@ final class GroundNode: SKNode {
         return node
     }
 
-    /// Flat stones from the end of the main road to the castle gate.
-    private func drawPath() -> [SKNode] {
-        var stones: [SKNode] = []
-        for index in 0..<21 {
-            let t = Double(index) / 20
-            // A quadratic curve that swings out in front of the gate.
-            let start = config.path.start, bend = config.path.bend, gate = config.path.end
-            let toBend = start + (bend - start) * t, toGate = bend + (gate - bend) * t
-            let center = toBend + (toGate - toBend) * t
-            let ahead = (toGate - toBend).normalized
-            for (lane, offset) in [-0.62, 0.0, 0.62].enumerated() {
-                let jitter = Double((index * 7 + lane * 5) % 5) * 0.035 - 0.07
-                let spot = IsoProjection.point(center + Vec2(-ahead.y, ahead.x) * (offset + jitter) + ahead * (Double(lane % 2) * 0.16))
-                let width = CGFloat(19 + (index * 5 + lane * 3) % 7)
-                let color = Theme.rock.shaded(0.98 + CGFloat((index * 3 + lane) % 4) * 0.07)
-                stones.append(Shape.ellipse(width: width + 3, height: width * 0.56 + 3, fill: Theme.laneEdge.shaded(0.72), at: CGPoint(x: spot.x, y: spot.y - 1.5)))
-                stones.append(Shape.ellipse(width: width, height: width * 0.56, fill: color, at: spot))
-            }
+    /// A clean paved road from the end of the main road to the castle gate, along the way the enemies walk.
+    /// Its curb and slabs follow one curve, so nothing looks scattered.
+    private func addPavedRoad() {
+        let main = config.lane.main, gate = config.castle.gate
+        let curve = [main.endPoint + main.outward * 1.8, main.endPoint - main.outward * 1.9, gate + Vec2(2.1, 0), gate - Vec2(0.35, 0)]
+        func center(_ t: Double) -> Vec2 {
+            let u = 1 - t
+            let start = curve[0] * (u * u * u) + curve[1] * (3 * t * u * u)
+            return start + curve[2] * (3 * t * t * u) + curve[3] * (t * t * t)
         }
-        return stones
+        let steps = 40
+        let rows: [(center: Vec2, across: Vec2)] = (0...steps).map { index in
+            let t = Double(index) / Double(steps)
+            let along = (center(min(1, t + 0.01)) - center(max(0, t - 0.01))).normalized
+            // The road narrows a little towards the gate.
+            return (center(t), Vec2(-along.y, along.x) * (0.95 - 0.35 * t))
+        }
+        func spot(_ row: Int, _ side: Double) -> CGPoint { IsoProjection.point(rows[row].center + rows[row].across * side) }
+        func ribbon(_ side: Double, drop: CGFloat = 0, _ color: UIColor) -> SKNode {
+            let edge = (0...steps).map { spot($0, -side) } + (0...steps).reversed().map { spot($0, side) }
+            return Shape.polygon(edge.map { CGPoint(x: $0.x, y: $0.y - drop) }, fill: color)
+        }
+
+        // Large slabs in two even rows, and a curb of cut stones on both sides.
+        var joints: [(CGPoint, CGPoint)] = [], curbs: [(CGPoint, CGPoint)] = []
+        for row in stride(from: 2, to: steps, by: 4) {
+            joints.append((spot(row, -0.93), spot(row, 0)))
+            joints.append((spot(row + 2, 0), spot(row + 2, 0.93)))
+        }
+        for row in stride(from: 0, to: steps, by: 2) {
+            for side in [-1.06, 1.06] { curbs.append((spot(row, side * 0.965), spot(row, side * 1.035))) }
+        }
+        let road = Shape.group([
+            ribbon(1.3, drop: 3, Theme.laneEdge.shaded(0.8).withAlphaComponent(0.55)),
+            ribbon(1.16, drop: 2.5, Theme.curb.shaded(0.62)),
+            ribbon(1.16, Theme.curb),
+            ribbon(0.96, Theme.paving.shaded(0.72)),
+            ribbon(0.93, Theme.paving),
+            Shape.line((0...steps).map { spot($0, 0) }, color: Theme.outline.withAlphaComponent(0.28), width: 1.4),
+            Shape.lines(joints, color: Theme.outline.withAlphaComponent(0.28), width: 1.4),
+            Shape.lines(curbs, color: Theme.outline.withAlphaComponent(0.3), width: 1.2)
+        ])
+        // Above the yard, below everything that stands on the ground.
+        road.zPosition = -960
+        addChild(road)
+    }
+
+    /// Fine specks over grass, soil and roads.
+    private func addTexture() {
+        guard let grain = Grain.coarse else { return }
+        let size = CGSize(width: grain.width, height: grain.height)
+        let tiles = SKTileGroup(tileDefinition: SKTileDefinition(texture: SKTexture(cgImage: grain), size: size))
+        let map = SKTileMapNode(tileSet: SKTileSet(tileGroups: [tiles]), columns: 14, rows: 14, tileSize: size, fillWith: tiles)
+        map.position = CGPoint(x: 0, y: -500)
+        map.zPosition = -940
+        map.alpha = 0.085
+        addChild(map)
     }
 
     /// Water that collects on rainy evenings and mirrors the sky.
@@ -197,7 +241,6 @@ final class GroundNode: SKNode {
             layers.append(Shape.line([CGPoint(x: start.x, y: start.y + 3.5), CGPoint(x: stop.x, y: stop.y + 3.5)],
                                      color: Theme.soil.shaded(1.18), width: 1.5))
         }
-        layers += drawPath()
         return Shape.group(layers)
     }
 
@@ -205,7 +248,7 @@ final class GroundNode: SKNode {
         let length = edge.x - yardMin.x
         for step in stride(from: 0.0, through: length, by: 0.75) {
             for ground in [Vec2(edge.x, edge.y - step), Vec2(edge.x - step, edge.y)] {
-                let post = baker.sprite("post", draw: SpriteFactory.fencePost)
+                let post = baker.sprite("post", finish: .building, draw: SpriteFactory.fencePost)
                 post.position = IsoProjection.point(ground)
                 post.zPosition = IsoProjection.depth(ground)
                 parent.addChild(post)
@@ -230,22 +273,22 @@ final class GroundNode: SKNode {
             (Vec2(5.6, 17.5), 0.9), (Vec2(18, 5.4), 0.8), (Vec2(21, 9), 1.1), (Vec2(8, 21), 1), (Vec2(-6, 0), 1), (Vec2(0.5, -6), 0.9),
             (Vec2(25.5, 13), 1.1), (Vec2(13, 25.5), 1), (Vec2(26, 21), 0.9), (Vec2(20, 26), 1.15), (Vec2(26.5, 27), 1.1)
         ]
-        for (ground, size) in bushes { add(baker.sprite("bush.\(size)") { SpriteFactory.bush(size) }, at: ground) }
+        for (ground, size) in bushes { add(baker.sprite("bush.\(size)", finish: .plant) { SpriteFactory.bush(size) }, at: ground) }
         for ground in [Vec2(3.9, 7.4), Vec2(10.8, 4.1), Vec2(5.6, -0.6), Vec2(-0.8, 6.6), Vec2(16.4, 4.6), Vec2(3.4, 15.6), Vec2(12.5, 3.2),
                        Vec2(-3, 3.4), Vec2(3, -4), Vec2(24.5, 10.5), Vec2(6.2, 22.5), Vec2(4.9, 19.6), Vec2(20.5, 5)] {
-            add(baker.sprite("pine", draw: SpriteFactory.pine), at: ground)
+            add(baker.sprite("pine", finish: .plant, draw: SpriteFactory.pine), at: ground, coverHeight: 70)
         }
         for ground in [Vec2(5.2, 8.7), Vec2(13.2, 4.4), Vec2(2.9, 5.2), Vec2(20.2, 21.6), Vec2(22, 7.4), Vec2(7, 24.8)] {
-            add(baker.sprite("rock", draw: SpriteFactory.rock), at: ground)
+            add(baker.sprite("rock", finish: .building, draw: SpriteFactory.rock), at: ground)
         }
-        for ground in [Vec2(5.9, 14.6), Vec2(5.7, 15.5)] { add(baker.sprite("hay", draw: SpriteFactory.hayBale), at: ground) }
+        for ground in [Vec2(5.9, 14.6), Vec2(5.7, 15.5)] { add(baker.sprite("hay", finish: .building, draw: SpriteFactory.hayBale), at: ground) }
 
         // Torches light both sides of the enemy lane.
         let main = config.lane.main, end = main.endPoint
         let side = main.sideways * (main.halfWidth + 0.95)
         for distance in stride(from: 4.0, through: 13, by: 3) {
             for flank in [side, side * -1] {
-                add(baker.sprite("torch", draw: SpriteFactory.torch), at: end + main.outward * distance + flank)
+                add(baker.sprite("torch", finish: .building, draw: SpriteFactory.torch), at: end + main.outward * distance + flank)
             }
         }
 
@@ -259,10 +302,10 @@ final class GroundNode: SKNode {
             add(baker.sprite("tuft.\(variant)") { SpriteFactory.tuft(variant) }, at: ground)
         }
 
-        add(baker.sprite("windmill", draw: SpriteFactory.windmill), at: Self.windmill)
-        sails.position = IsoProjection.point(Self.windmill, height: 90)
-        sails.zPosition = IsoProjection.depth(Self.windmill) + 0.5
-        addChild(sails)
+        let windmill = add(baker.sprite("windmill", finish: .building, draw: SpriteFactory.windmill), at: Self.windmill, coverHeight: 115)
+        sails.position = CGPoint(x: 0, y: 90)
+        sails.zPosition = 0.5
+        windmill.addChild(sails)
     }
 
     /// Soft cloud shadows drifting over the land.
@@ -275,11 +318,15 @@ final class GroundNode: SKNode {
         }
     }
 
-    private func add(_ sprite: SKSpriteNode, at ground: Vec2) {
+    /// Things with a `coverHeight` turn see-through while somebody is behind them.
+    @discardableResult
+    private func add(_ sprite: SKSpriteNode, at ground: Vec2, coverHeight: CGFloat? = nil) -> SKSpriteNode {
         sprite.position = IsoProjection.point(ground)
         sprite.zPosition = IsoProjection.depth(ground)
         addChild(sprite)
         scenery.append((sprite, ground))
+        if let coverHeight { covers.append((Cover(sprite, at: ground, halfWidth: coverHeight * 0.35), coverHeight)) }
+        return sprite
     }
 
     private func diamond(from low: Vec2, to high: Vec2, color: UIColor) -> SKShapeNode {

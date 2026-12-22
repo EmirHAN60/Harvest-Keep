@@ -6,9 +6,8 @@ final class VillageNode: SKNode {
     private let config: GameConfig
     private let baker: TextureBaker
     private let walls = SKNode()
-    private var towers: [SKSpriteNode] = []
-    /// How far each tower still leans back from its last shot, 0...1.
-    private var recoil: [CGFloat] = []
+    private var towers: [TowerNode] = []
+    private(set) var covers: [Cover] = []
 
     init(config: GameConfig, baker: TextureBaker) {
         self.config = config
@@ -29,10 +28,12 @@ final class VillageNode: SKNode {
         if level > 0 { buildWalls(level: level, roads: roads) }
         let new = built.dropFirst(towers.count).map(\.position)
         for ground in new {
-            let sprite = SKSpriteNode()
-            place(sprite, at: ground, in: self)
-            towers.append(sprite)
-            recoil.append(0)
+            // Archers look at the main road until their first shot.
+            let isLeftOfRoad = IsoProjection.point(ground).x < IsoProjection.point(config.lane.main.endPoint).x
+            let tower = TowerNode(baker: baker, facing: isLeftOfRoad ? 1 : -1)
+            place(tower, at: ground, in: self)
+            towers.append(tower)
+            covers.append(Cover(tower, at: ground, halfWidth: 30))
         }
         upgradeTowers(skinTier: skinTier)
         return new
@@ -41,19 +42,16 @@ final class VillageNode: SKNode {
     /// Gives every tower the look of this tier.
     func upgradeTowers(skinTier: Int) {
         let tier = SkinTier(index: skinTier, side: .ally)
-        for tower in towers { baker.apply("tower.\(tier.key)", to: tower) { TowerArt.draw(tier: tier) } }
+        for tower in towers { tower.show(tier: tier) }
     }
 
-    func showShot(from index: Int) {
-        guard recoil.indices.contains(index) else { return }
-        recoil[index] = 1
+    func showShot(from index: Int, at target: Vec2) {
+        guard towers.indices.contains(index) else { return }
+        towers[index].shoot(at: target)
     }
 
-    func update(_ dt: CGFloat) {
-        for (index, tower) in towers.enumerated() where recoil[index] > 0 {
-            recoil[index] = max(0, recoil[index] - dt * 6)
-            tower.yScale = 1 - recoil[index] * 0.03
-        }
+    func update(_ dt: CGFloat, isRaging: Bool) {
+        for tower in towers { tower.update(dt, isRaging: isRaging) }
     }
 
     /// Walls along the two far sides, so they never cover the village. Roads get a gap.
@@ -64,14 +62,14 @@ final class VillageNode: SKNode {
             let offset = Double(index) * step
             for ground in [corner + Vec2(offset, 0), corner + Vec2(0, offset)] where index > 0 || ground == corner {
                 guard !roads.contains(where: { $0.covers(ground, margin: 0.75) }) else { continue }
-                place(baker.sprite("wall.\(level)") { SpriteFactory.wall(level: level) }, at: ground, in: walls)
+                place(baker.sprite("wall.\(level)", finish: .building) { SpriteFactory.wall(level: level) }, at: ground, in: walls)
             }
         }
     }
 
-    private func place(_ sprite: SKSpriteNode, at ground: Vec2, in parent: SKNode) {
-        sprite.position = IsoProjection.point(ground)
-        sprite.zPosition = IsoProjection.depth(ground)
-        parent.addChild(sprite)
+    private func place(_ node: SKNode, at ground: Vec2, in parent: SKNode) {
+        node.position = IsoProjection.point(ground)
+        node.zPosition = IsoProjection.depth(ground)
+        parent.addChild(node)
     }
 }

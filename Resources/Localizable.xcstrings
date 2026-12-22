@@ -776,43 +776,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neue Rüstungen für alle!"
+            "value" : "Neue Rüstungen und Türme!"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New armor for everyone!"
+            "value" : "New armor and towers!"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¡Armaduras nuevas para todos!"
+            "value" : "¡Armaduras y torres nuevas!"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouvelles armures pour tous !"
+            "value" : "Nouvelles armures et tours !"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全員の装備が新しくなった！"
+            "value" : "装備と塔が新しくなった！"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Armaduras novas para todos!"
+            "value" : "Armaduras e torres novas!"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Herkese yeni zırh!"
+            "value" : "Yeni zırhlar ve kuleler!"
           }
         }
       }

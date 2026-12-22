@@ -30,6 +30,59 @@ enum Shape {
         return node(path, fill: fill, stroke: stroke, lineWidth: lineWidth)
     }
 
+    // Short forms that take plain numbers, for drawings made of many points.
+
+    /// A filled polygon. `mirror: -1` flips it to the other side of the character.
+    static func poly(_ points: [(CGFloat, CGFloat)], _ fill: UIColor, mirror: CGFloat = 1, stroke: UIColor = .clear, width: CGFloat = 0) -> SKNode {
+        polygon(points.map { CGPoint(x: $0.0 * mirror, y: $0.1) }, fill: fill, stroke: stroke, lineWidth: width)
+    }
+
+    static func stroke(_ points: [(CGFloat, CGFloat)], _ color: UIColor, _ width: CGFloat) -> SKNode {
+        line(points.map { CGPoint(x: $0.0, y: $0.1) }, color: color, width: width)
+    }
+
+    static func oval(_ width: CGFloat, _ height: CGFloat, _ fill: UIColor, _ x: CGFloat = 0, _ y: CGFloat = 0) -> SKNode {
+        ellipse(width: width, height: height, fill: fill, at: CGPoint(x: x, y: y))
+    }
+
+    static func bar(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ radius: CGFloat, _ fill: UIColor) -> SKNode {
+        roundedRect(CGRect(x: x, y: y, width: width, height: height), radius: radius, fill: fill)
+    }
+
+    /// Many separate lines in one shape.
+    static func lines(_ segments: [(CGPoint, CGPoint)], color: UIColor, width: CGFloat) -> SKShapeNode {
+        let path = CGMutablePath()
+        for (start, end) in segments {
+            path.move(to: start)
+            path.addLine(to: end)
+        }
+        let shape = node(path, fill: .clear, stroke: color, lineWidth: width)
+        shape.lineCap = .round
+        return shape
+    }
+
+    /// Joints between rows of stones on the two visible walls of a box.
+    static func stoneRows(center: Vec2 = .zero, halfWidth: Double, halfDepth: Double, base: CGFloat, height: CGFloat, step: CGFloat = 8) -> SKNode {
+        var beds: [(CGPoint, CGPoint)] = [], joints: [(CGPoint, CGPoint)] = []
+        let top = base + height
+        for isLeft in [true, false] {
+            let half = isLeft ? halfDepth : halfWidth, reach = isLeft ? halfWidth : halfDepth
+            func point(_ along: Double, _ z: CGFloat) -> CGPoint {
+                IsoProjection.point(center + (isLeft ? Vec2(along, half) : Vec2(half, along)), height: z)
+            }
+            for (row, z) in stride(from: base, to: top, by: step).enumerated() {
+                if row > 0 { beds.append((point(-reach, z), point(reach, z))) }
+                for along in stride(from: -reach + (row % 2 == 0 ? 0.36 : 0.2), to: reach, by: 0.36) {
+                    joints.append((point(along, z), point(along, min(z + step, top))))
+                }
+            }
+        }
+        return group([
+            lines(beds, color: UIColor.black.withAlphaComponent(0.2), width: 1),
+            lines(joints, color: UIColor.black.withAlphaComponent(0.16), width: 1)
+        ])
+    }
+
     /// A box standing on the ground. `size` is in tiles, `height` and `base` in points.
     static func box(center: Vec2 = .zero, size: Vec2, height: CGFloat, base: CGFloat = 0, color: UIColor) -> SKNode {
         let half = size * 0.5

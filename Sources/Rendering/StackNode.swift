@@ -37,7 +37,7 @@ final class StackNode: SKNode {
     func update(_ dt: CGFloat, count: Int, isFull: Bool, velocity: Vec2, facing: CGFloat) {
         time += dt
         while bundles.count < count {
-            let bundle = baker.sprite("bundle", draw: SpriteFactory.bundle)
+            let bundle = baker.sprite("bundle", finish: .figure, draw: SpriteFactory.bundle)
             // Columns further from the hero draw first.
             let column = bundles.count / Self.columnHeight, level = bundles.count % Self.columnHeight
             bundle.zPosition = CGFloat(level) * 0.004 - CGFloat(column) * 0.07

@@ -165,13 +165,6 @@ struct Road {
     }
 }
 
-/// The stone path from the main road to the castle gate: start, the point it bends towards, and end.
-struct PathConfig {
-    var start = Vec2(7.86, 5.66)
-    var bend = Vec2(11.33, 9.13)
-    var end = Vec2(9, 10)
-}
-
 struct LaneConfig {
     /// Roads end beside the castle, not behind it, so the castle never hides the fight.
     /// The first one is the main road. Sort by `villageLevel`.
@@ -404,7 +397,6 @@ struct GameConfig {
     var castle = CastleConfig()
     var army = ArmyConfig()
     var lane = LaneConfig()
-    var path = PathConfig()
     var village = VillageConfig()
     var towers = TowerConfig()
     var boss = BossConfig()

@@ -27,6 +27,7 @@ final class WorldNode: SKNode {
     private let station: StationNode
     private let village: VillageNode
     private let castle: SKSpriteNode
+    private let castleCover: Cover
     private let dome: SKSpriteNode
     private var hero: CharacterNode
     private var meteors: [FallingMeteor] = []
@@ -58,7 +59,8 @@ final class WorldNode: SKNode {
         station = StationNode(config: simulation.config.station, baker: baker)
         village = VillageNode(config: simulation.config, baker: baker)
         let level = simulation.castleLevel
-        castle = baker.sprite("castle.\(level)") { CastleArt.draw(level: level) }
+        castle = baker.sprite("castle.\(level)", finish: .building) { CastleArt.draw(level: level) }
+        castleCover = Cover(castle, at: simulation.config.castle.position, halfWidth: 54, minimum: 0.7)
         dome = baker.sprite("dome", draw: SpriteFactory.dome)
         hero = CharacterNode(look: .hero(tier: simulation.skinTier), baker: baker)
         stack = StackNode(baker: baker)
@@ -123,13 +125,14 @@ final class WorldNode: SKNode {
         ground.update(dt, rain: simulation.rain)
         field.update(dt, simulation: simulation)
         station.update(dt, queue: simulation.stationQueue, isHeroInside: simulation.isHeroInDropZone)
-        village.update(dt)
+        village.update(dt, isRaging: simulation.isActive(.rage))
         updateHero(dt)
         updateFighters(dt)
         updateArrows()
         updateLooseCoins()
         updateGuide()
         updateSelection()
+        updateCovers(dt)
         castleKick = max(0, castleKick - dt * 5)
         castle.xScale = 1 + castleKick * 0.04
         castle.yScale = 1 - castleKick * 0.04
@@ -137,6 +140,16 @@ final class WorldNode: SKNode {
         castle.color = Theme.danger
         castle.colorBlendFactor = castleKick * 0.45
         effects.update(dt)
+    }
+
+    /// Lets the player see who fights behind trees, towers and the castle.
+    private func updateCovers(_ dt: CGFloat) {
+        var spots = simulation.units.map(\.position) + simulation.enemies.map(\.position)
+        spots.append(simulation.heroPosition)
+        let hidden = spots.map { Cover.Spot(point: IsoProjection.point($0), depth: IsoProjection.depth($0)) }
+        for cover in village.covers { cover.update(dt, height: TowerNode.height, spots: hidden) }
+        for (cover, height) in ground.covers { cover.update(dt, height: height, spots: hidden) }
+        castleCover.update(dt, height: 80 + CGFloat(simulation.castleLevel) * 12, spots: hidden)
     }
 
     private func updateSelection() {
@@ -208,12 +221,12 @@ final class WorldNode: SKNode {
         effects.summon(at: IsoProjection.point(ground), depth: IsoProjection.depth(ground), seconds: simulation.config.boss.summonSeconds)
     }
 
-    func showTowerShot(_ index: Int) { village.showShot(from: index) }
+    func showTowerShot(_ index: Int, at target: Vec2) { village.showShot(from: index, at: target) }
 
     /// A new archer tower, better walls and, on some levels, another road.
     func showVillageGrown() {
         let roads = Array(simulation.openRoads)
-        ground.showRoads(roads)
+        ground.show(roads: roads, towers: simulation.towers)
         for spot in village.show(level: simulation.villageLevel, towers: simulation.towers, skinTier: simulation.skinTier, roads: roads) {
             effects.burst(at: IsoProjection.point(spot, height: 30), depth: IsoProjection.depth(spot) + 20, color: Theme.coin, count: 22, speed: 160)
         }
@@ -229,7 +242,7 @@ final class WorldNode: SKNode {
 
     func showCastleUpgraded() {
         let level = simulation.castleLevel
-        baker.apply("castle.\(level)", to: castle) { CastleArt.draw(level: level) }
+        baker.apply("castle.\(level)", to: castle, finish: .building) { CastleArt.draw(level: level) }
         castleKick = 1.6
         celebrateCastle(Theme.coin)
         celebrateCastle(Theme.stone)
@@ -425,7 +438,7 @@ final class WorldNode: SKNode {
         }
         for coin in simulation.looseCoins {
             let sprite = looseCoins[coin.id] ?? {
-                let new = baker.sprite("coin", draw: SpriteFactory.coin)
+                let new = baker.sprite("coin", finish: .figure, draw: SpriteFactory.coin)
                 new.setScale(0.85)
                 addChild(new)
                 looseCoins[coin.id] = new

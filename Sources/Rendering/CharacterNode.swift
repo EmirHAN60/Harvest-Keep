@@ -22,11 +22,11 @@ final class CharacterNode: SKNode {
     private var flashRemaining: CGFloat = 0
     private var popRemaining: CGFloat = 0
     private let glow: SKSpriteNode
-    private let glowStrength: CGFloat
     private(set) var facing: CGFloat = 1
     /// Colors the body while a skill affects this character.
     var statusTint: UIColor?
 
+    private static let glowStrength: CGFloat = 0.09
     private static let swingSeconds: CGFloat = 0.2
     private static let popSeconds: CGFloat = 0.25
 
@@ -34,16 +34,15 @@ final class CharacterNode: SKNode {
     init(look: CharacterLook, baker: TextureBaker, team: Team? = nil) {
         baseScale = look.scale
         legs = [-4, 4].map { (x: CGFloat) in
-            let leg = baker.sprite("leg") { look.drawLeg() }
-            leg.position = CGPoint(x: x, y: 9)
+            let leg = baker.sprite("leg", finish: .figure) { look.drawLeg() }
+            leg.position = CGPoint(x: x, y: 12)
             return leg
         }
-        torso = baker.sprite("torso.\(look.name).\(look.tier.key)") { look.drawTorso() }
-        weapon = baker.sprite("weapon.\(look.weapon.rawValue).\(look.tier.key)") { look.drawWeapon() }
+        torso = baker.sprite("torso.\(look.name).\(look.tier.key)", finish: .figure) { look.drawTorso() }
+        weapon = baker.sprite("weapon.\(look.weapon.rawValue).\(look.tier.key)", finish: .figure) { look.drawWeapon() }
         let isGlowingSkin = look.tier.art >= 1
         glow = Shape.soft(width: 74 * look.scale, height: 84 * look.scale, color: isGlowingSkin ? look.tier.trim : (team?.color ?? Theme.coin),
                           at: CGPoint(x: 0, y: 26 * look.scale))
-        glowStrength = 0.12 + CGFloat(look.tier.art) * 0.015
         barFill = SKSpriteNode(color: team?.color ?? Theme.positive, size: CGSize(width: 26, height: 3))
         super.init()
 
@@ -69,7 +68,7 @@ final class CharacterNode: SKNode {
         }
         torso.zPosition = 0.05
         rig.addChild(torso)
-        weapon.position = CGPoint(x: 11, y: 15)
+        weapon.position = CGPoint(x: 11, y: 18)
         weapon.zPosition = 0.08
         rig.addChild(weapon)
 
@@ -98,7 +97,7 @@ final class CharacterNode: SKNode {
     /// Lights the character up on dark evenings. The glow lies above the darkness, right under the HUD.
     func setGlow(_ night: Double) {
         glow.isHidden = night <= 0
-        glow.alpha = CGFloat(night) * glowStrength
+        glow.alpha = CGFloat(night) * Self.glowStrength
         glow.zPosition = 995 - zPosition
     }
 
@@ -130,7 +129,7 @@ final class CharacterNode: SKNode {
         flashRemaining = max(0, flashRemaining - dt)
         if flashRemaining > 0 {
             torso.color = Theme.danger
-            torso.colorBlendFactor = 0.85
+            torso.colorBlendFactor = 0.8
             torso.xScale = 1.14
             torso.yScale = 0.9
         } else {

@@ -5,63 +5,118 @@ import SpriteKit
 enum SpriteFactory {
     static func crop(ripe: Bool) -> SKNode {
         let stem = ripe ? Theme.cropRipe : Theme.cropYoung
-        let tip = ripe ? Theme.cropTip : Theme.cropYoung.shaded(1.2)
-        var parts: [SKNode] = [Shape.ellipse(width: 22, height: 9, fill: stem.shaded(0.6))]
+        var parts: [SKNode] = [Shape.oval(22, 9, stem.shaded(0.6))]
         let blades: [(x: CGFloat, lean: CGFloat, height: CGFloat)] = [(-8, -4, 19), (7, 5, 20), (-3, -1, 25), (3, 2, 23), (0, -5, 16)]
         for blade in blades {
-            let top = CGPoint(x: blade.x + blade.lean, y: blade.height)
-            parts.append(Shape.polygon([CGPoint(x: blade.x - 3, y: 0), CGPoint(x: blade.x + 3, y: 0), top], fill: stem))
-            if ripe { parts.append(Shape.ellipse(width: 5, height: 9, fill: tip, at: CGPoint(x: top.x, y: top.y - 2))) }
+            let x = blade.x + blade.lean, y = blade.height
+            parts.append(Shape.poly([(blade.x - 3, 0), (blade.x + 3, 0), (x, y)], stem))
+            guard ripe else { continue }
+            parts.append(Shape.oval(4.4, 10, Theme.cropTip.shaded(0.86), x, y - 2))
+            parts.append(Shape.oval(2, 8, Theme.cropTip, x - 0.8, y - 1))
+            parts.append(Shape.stroke([(x, y + 2), (x + blade.lean * 0.3, y + 6)], Theme.cropRipe, 0.8))
         }
         return Shape.group(parts)
     }
 
     static func bundle() -> SKNode {
-        let size = Vec2(0.5, 0.34)
-        return Shape.group([
-            Shape.box(size: size, height: 7, color: Theme.bundle),
-            Shape.box(size: Vec2(0.12, 0.35), height: 7.3, color: Theme.bundleBand)
-        ])
+        var parts: [SKNode] = [Shape.box(size: Vec2(0.5, 0.34), height: 7, color: Theme.bundle)]
+        for along in [-0.17, -0.09, 0.1, 0.18] {
+            let straw = [IsoProjection.point(Vec2(along, -0.17), height: 7), IsoProjection.point(Vec2(along, 0.17), height: 7), IsoProjection.point(Vec2(along, 0.17))]
+            parts.append(Shape.line(straw, color: Theme.bundle.shaded(0.78), width: 0.8))
+        }
+        parts.append(Shape.box(size: Vec2(0.12, 0.35), height: 7.3, color: Theme.bundleBand))
+        return Shape.group(parts)
     }
 
+    /// The wheat mill: a stone foot, a timber framed hall with a shingle roof, a chimney and a loading bay.
     static func machine() -> SKNode {
-        Shape.group([
+        let stoneFoot: [SKNode] = [
             Shape.soft(width: 176, height: 98),
-            Shape.box(size: Vec2(2, 1.7), height: 8, color: Theme.stone),
-            Shape.box(center: Vec2(-0.25, 0), size: Vec2(1.3, 1.35), height: 42, base: 8, color: Theme.machine),
-            Shape.box(center: Vec2(-0.25, 0), size: Vec2(1.42, 1.47), height: 5, base: 50, color: Theme.machineAccent),
-            Shape.box(center: Vec2(-0.25, 0), size: Vec2(0.7, 0.7), height: 13, base: 55, color: Theme.machine.shaded(1.15)),
-            Shape.box(center: Vec2(0.72, 0), size: Vec2(0.55, 0.8), height: 14, base: 8, color: Theme.coin),
-            machineWindow(),
-            Shape.ellipse(width: 20, height: 20, fill: Theme.coinDark, at: CGPoint(x: 11, y: 30)),
-            Shape.ellipse(width: 15, height: 15, fill: Theme.coin, at: CGPoint(x: 11, y: 30))
-        ])
+            Shape.box(size: Vec2(2, 1.7), height: 9, color: Theme.stone),
+            Shape.stoneRows(halfWidth: 1, halfDepth: 0.85, base: 0, height: 9, step: 9),
+            Shape.box(center: Vec2(-0.25, 0), size: Vec2(1.3, 1.36), height: 36, base: 9, color: Theme.machineAccent)
+        ]
+        let chimney: [SKNode] = [
+            Shape.box(center: Vec2(-0.55, -0.2), size: Vec2(0.3, 0.3), height: 36, base: 50, color: Theme.rock),
+            Shape.box(center: Vec2(-0.55, -0.2), size: Vec2(0.38, 0.38), height: 4, base: 84, color: Theme.rock.shaded(0.85))
+        ]
+        let loadingBay: [SKNode] = [
+            Shape.box(center: Vec2(0.74, 0), size: Vec2(0.5, 0.8), height: 11, base: 9, color: Theme.wood),
+            Shape.box(center: Vec2(0.74, 0), size: Vec2(0.38, 0.66), height: 4, base: 20, color: Theme.coinDark)
+        ]
+        return Shape.group(stoneFoot + millWalls() + chimney + millRoof() + loadingBay)
     }
 
-    /// Glowing window on the machine's left face.
-    private static func machineWindow() -> SKNode {
-        func corner(_ x: Double, _ z: CGFloat) -> CGPoint { IsoProjection.point(Vec2(x, 0.675), height: z) }
-        return Shape.group([
-            Shape.polygon([corner(-0.72, 22), corner(-0.02, 22), corner(-0.02, 42), corner(-0.72, 42)], fill: Theme.machineAccent),
-            Shape.polygon([corner(-0.65, 25), corner(-0.09, 25), corner(-0.09, 39), corner(-0.65, 39)], fill: Theme.windowLit)
-        ])
+    /// Timber frame, lit window and millstone on the two visible walls.
+    private static func millWalls() -> [SKNode] {
+        func point(_ isLeft: Bool, _ along: Double, _ z: CGFloat) -> CGPoint {
+            IsoProjection.point(isLeft ? Vec2(-0.25 + along, 0.68) : Vec2(0.4, along), height: z)
+        }
+        var parts: [SKNode] = []
+        for isLeft in [true, false] {
+            func beam(_ from: (Double, CGFloat), _ to: (Double, CGFloat), _ width: CGFloat) {
+                parts.append(Shape.line([point(isLeft, from.0, from.1), point(isLeft, to.0, to.1)], color: Theme.trunk, width: width))
+            }
+            for along in [-0.63, 0, 0.63] { beam((along, 10), (along, 44), 3.2) }
+            beam((-0.65, 43), (0.65, 43), 3.2)
+            beam((-0.65, 27), (0.65, 27), 2.4)
+            beam((-0.6, 28), (0, 42), 2.2)
+            beam((0.6, 28), (0, 42), 2.2)
+        }
+        parts.append(Shape.polygon([point(true, -0.52, 11), point(true, -0.12, 11), point(true, -0.12, 25), point(true, -0.52, 25)],
+                                   fill: Theme.windowLit, stroke: Theme.trunk, lineWidth: 2))
+        let hub = point(true, 0.32, 18)
+        parts.append(Shape.oval(17, 19, Theme.rock.shaded(0.8), hub.x, hub.y))
+        parts.append(Shape.oval(13, 15, Theme.rock, hub.x - 1, hub.y + 0.5))
+        parts.append(Shape.oval(4, 5, Theme.trunk, hub.x - 1, hub.y + 0.5))
+        return parts
+    }
+
+    private static func millRoof() -> [SKNode] {
+        func point(_ x: Double, _ y: Double, _ z: CGFloat) -> CGPoint { IsoProjection.point(Vec2(-0.25 + x, y), height: z) }
+        let gable = [point(0.76, 0.8, 43), point(0.76, 0, 80), point(0.76, -0.8, 43)]
+        var parts: [SKNode] = [
+            Shape.polygon(gable, fill: Theme.machineAccent.shaded(0.7)),
+            Shape.line(gable, color: Theme.trunk, width: 3),
+            Shape.polygon([point(-0.78, 0.84, 41), point(0.78, 0.84, 41), point(0.78, 0, 81), point(-0.78, 0, 81)], fill: Theme.machine)
+        ]
+        var shingles: [(CGPoint, CGPoint)] = []
+        for row in 1..<6 {
+            let t = Double(row) / 6, y = 0.84 * (1 - t), z = CGFloat(41 + 40 * t)
+            parts.append(Shape.line([point(-0.78, y, z), point(0.78, y, z)], color: Theme.machine.shaded(0.72), width: 1.2))
+            for x in stride(from: -0.7 + Double(row % 2) * 0.12, to: 0.78, by: 0.25) {
+                shingles.append((point(x, y, z), point(x, y + 0.14, z - 6.6)))
+            }
+        }
+        parts.append(Shape.lines(shingles, color: Theme.machine.shaded(0.76), width: 1))
+        parts.append(Shape.line([point(-0.78, 0, 81), point(0.78, 0, 81)], color: Theme.machine.shaded(1.25), width: 3))
+        return parts
     }
 
     static func bush(_ size: CGFloat) -> SKNode {
-        Shape.group([
-            Shape.soft(width: 78 * size, height: 38 * size),
-            Shape.roundedRect(CGRect(x: -4 * size, y: 0, width: 8 * size, height: 18 * size), radius: 2, fill: Theme.trunk),
-            Shape.ellipse(width: 58 * size, height: 48 * size, fill: Theme.leaf.shaded(0.85), at: CGPoint(x: 0, y: 32 * size)),
-            Shape.ellipse(width: 46 * size, height: 36 * size, fill: Theme.leaf, at: CGPoint(x: -4 * size, y: 38 * size)),
-            Shape.ellipse(width: 22 * size, height: 15 * size, fill: Theme.leaf.shaded(1.2), at: CGPoint(x: -10 * size, y: 45 * size)),
-            Shape.ellipse(width: 9 * size, height: 6 * size, fill: Theme.leaf.shaded(1.45), at: CGPoint(x: -12 * size, y: 48 * size)),
-            Shape.ellipse(width: 5 * size, height: 5 * size, fill: Theme.danger, at: CGPoint(x: 9 * size, y: 30 * size)),
-            Shape.ellipse(width: 5 * size, height: 5 * size, fill: Theme.danger, at: CGPoint(x: -17 * size, y: 29 * size))
-        ])
+        var parts: [SKNode] = [
+            Shape.soft(width: 78, height: 38),
+            Shape.poly([(-4, 0), (5, 0), (3, 20), (-2, 20)], Theme.trunk)
+        ]
+        let clumps: [(x: CGFloat, y: CGFloat, width: CGFloat, light: CGFloat)] = [
+            (-14, 27, 32, 0.68), (15, 28, 32, 0.6), (0, 32, 46, 0.8), (-10, 41, 32, 0.98), (9, 43, 28, 0.86), (-5, 48, 24, 1.14)
+        ]
+        for clump in clumps { parts.append(Shape.oval(clump.width, clump.width * 0.8, Theme.leaf.shaded(clump.light), clump.x, clump.y)) }
+        for index in 0..<16 {
+            let angle = CGFloat(index) * 2.4, distance = 5 + CGFloat(index) * 1.25
+            let color = Theme.leaf.shaded(index % 3 == 0 ? 0.62 : 1.32)
+            parts.append(Shape.oval(6, 3.4, color, cos(angle) * distance - 3, 36 + sin(angle) * distance * 0.7))
+        }
+        let bush = Shape.group(parts)
+        bush.setScale(size)
+        return Shape.group([bush])
     }
 
     static func fencePost() -> SKNode {
-        Shape.box(size: Vec2(0.2, 0.2), height: 17, color: Theme.fence)
+        Shape.group([
+            Shape.box(size: Vec2(0.2, 0.2), height: 17, color: Theme.fence),
+            Shape.box(size: Vec2(0.26, 0.26), height: 2.5, base: 15, color: Theme.fence.shaded(1.12))
+        ])
     }
 
     static func arrow() -> SKNode {
@@ -146,15 +201,16 @@ enum SpriteFactory {
     }
 
     static func pine() -> SKNode {
-        var parts: [SKNode] = [
-            Shape.soft(width: 66, height: 32),
-            Shape.roundedRect(CGRect(x: -4, y: 0, width: 8, height: 18), radius: 2, fill: Theme.trunk)
-        ]
-        let layers: [(y: CGFloat, half: CGFloat, height: CGFloat)] = [(12, 27, 32), (29, 21, 30), (45, 15, 28)]
+        var parts: [SKNode] = [Shape.soft(width: 66, height: 32), Shape.bar(-4, 0, 8, 18, 2, Theme.trunk)]
+        let layers: [(y: CGFloat, half: CGFloat, height: CGFloat)] = [(10, 26, 26), (23, 22, 25), (37, 17, 23), (51, 11, 20)]
         for layer in layers {
-            let tip = CGPoint(x: 0, y: layer.y + layer.height)
-            parts.append(Shape.polygon([CGPoint(x: -layer.half, y: layer.y), CGPoint(x: 0, y: layer.y - 5), CGPoint(x: layer.half, y: layer.y), tip], fill: Theme.leaf.shaded(0.72)))
-            parts.append(Shape.polygon([CGPoint(x: -layer.half, y: layer.y), CGPoint(x: 0, y: layer.y - 5), tip], fill: Theme.leaf.shaded(0.95)))
+            let y = layer.y, half = layer.half, tip = layer.y + layer.height
+            // Ragged lower edge, the lit left half on top.
+            let left: [(CGFloat, CGFloat)] = [(-half, y), (-half * 0.55, y + 1), (-half * 0.3, y - 4), (0, y - 5)]
+            let right: [(CGFloat, CGFloat)] = [(half * 0.35, y - 4), (half * 0.6, y + 1), (half, y), (0, tip)]
+            parts.append(Shape.poly(left + right, Theme.leaf.shaded(0.66)))
+            parts.append(Shape.poly(left + [(0, tip)], Theme.leaf.shaded(0.92)))
+            parts.append(Shape.stroke([(-half * 0.6, y + 4), (-2, tip - 4)], Theme.leaf.shaded(1.2), 1.2))
         }
         return Shape.group(parts)
     }
@@ -179,14 +235,23 @@ enum SpriteFactory {
     }
 
     static func windmill() -> SKNode {
-        Shape.group([
+        var left: [(CGPoint, CGPoint)] = [], right: [(CGPoint, CGPoint)] = []
+        for z in stride(from: CGFloat(16), to: 84, by: 9) {
+            let half = 26 - (z - 14) * 0.115
+            left.append((CGPoint(x: -half, y: z), CGPoint(x: 0, y: z - 11)))
+            right.append((CGPoint(x: 0, y: z - 11), CGPoint(x: half, y: z)))
+        }
+        return Shape.group([
             Shape.soft(width: 120, height: 62),
             Shape.box(size: Vec2(1.1, 1.1), height: 12, color: Theme.rock),
-            Shape.polygon([CGPoint(x: -26, y: 14), CGPoint(x: 0, y: 2), CGPoint(x: 0, y: 88), CGPoint(x: -17, y: 92)], fill: Theme.machineAccent),
-            Shape.polygon([CGPoint(x: 0, y: 2), CGPoint(x: 26, y: 14), CGPoint(x: 17, y: 92), CGPoint(x: 0, y: 88)], fill: Theme.machineAccent.shaded(0.8)),
-            Shape.polygon([CGPoint(x: -23, y: 90), CGPoint(x: 0, y: 81), CGPoint(x: 0, y: 118)], fill: Theme.bundleBand),
-            Shape.polygon([CGPoint(x: 0, y: 81), CGPoint(x: 23, y: 90), CGPoint(x: 0, y: 118)], fill: Theme.bundleBand.shaded(0.75)),
-            Shape.roundedRect(CGRect(x: -15, y: 44, width: 9, height: 14), radius: 4, fill: Theme.windowDark)
+            Shape.poly([(-26, 14), (0, 2), (0, 88), (-17, 92)], Theme.machineAccent),
+            Shape.poly([(0, 2), (26, 14), (17, 92), (0, 88)], Theme.machineAccent.shaded(0.8)),
+            Shape.poly([(-23, 90), (0, 81), (0, 118)], Theme.bundleBand),
+            Shape.poly([(0, 81), (23, 90), (0, 118)], Theme.bundleBand.shaded(0.75)),
+            Shape.lines(left, color: UIColor.black.withAlphaComponent(0.14), width: 1),
+            Shape.lines(right, color: UIColor.black.withAlphaComponent(0.18), width: 1),
+            Shape.bar(-15, 44, 9, 14, 4, Theme.windowDark),
+            Shape.bar(6, 6, 11, 21, 4, Theme.door)
         ])
     }
 
@@ -194,14 +259,17 @@ enum SpriteFactory {
     static func sails() -> SKNode {
         var parts: [SKNode] = []
         for turn in 0..<4 {
+            var ribs: [(CGPoint, CGPoint)] = [(CGPoint(x: 13, y: 14), CGPoint(x: 13, y: 51))]
+            for y in stride(from: CGFloat(20), to: 50, by: 7) { ribs.append((CGPoint(x: 0, y: y), CGPoint(x: 13, y: y))) }
             let blade = Shape.group([
-                Shape.line([.zero, CGPoint(x: 0, y: 52)], color: Theme.wood, width: 3),
-                Shape.roundedRect(CGRect(x: 1, y: 14, width: 13, height: 37), radius: 2, fill: .white)
+                Shape.stroke([(0, 0), (0, 52)], Theme.wood, 3),
+                Shape.bar(1, 14, 12, 37, 1, Theme.machineAccent),
+                Shape.lines(ribs, color: Theme.wood, width: 1.2)
             ])
             blade.zRotation = CGFloat(turn) * .pi / 2
             parts.append(blade)
         }
-        parts.append(Shape.ellipse(width: 11, height: 11, fill: Theme.wood))
+        parts.append(Shape.oval(11, 11, Theme.wood))
         return Shape.group(parts)
     }
 
@@ -238,7 +306,10 @@ enum SpriteFactory {
             })
         }
         let height: CGFloat = level == 2 ? 24 : 32
-        var parts = [Shape.box(size: Vec2(0.56, 0.56), height: height, color: Theme.stone)]
+        var parts = [
+            Shape.box(size: Vec2(0.56, 0.56), height: height, color: Theme.stone),
+            Shape.stoneRows(halfWidth: 0.28, halfDepth: 0.28, base: 0, height: height)
+        ]
         if level >= 3 { parts.append(Shape.box(size: Vec2(0.3, 0.3), height: 8, base: height, color: Theme.stone.shaded(1.08))) }
         return Shape.group(parts)
     }

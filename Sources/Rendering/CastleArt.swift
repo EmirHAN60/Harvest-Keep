@@ -40,7 +40,12 @@ enum CastleArt {
         if level >= 3 { parts.append(Shape.box(size: Vec2(2.75, 2.75), height: 5, color: stone.shaded(0.8))) }
         parts.append(corner(-1, -1))
         parts.append(Shape.box(size: Vec2(2.1, 2.1), height: plan.wall, color: stone))
-        if level == 1 { parts.append(planks(height: plan.wall)) } else { parts.append(bricks(half: 1.05, base: 0, height: plan.wall)) }
+        if level == 1 {
+            parts.append(planks(height: plan.wall))
+        } else {
+            parts.append(bricks(half: 1.05, base: 0, height: plan.wall))
+            parts.append(Shape.stoneRows(halfWidth: 1.05, halfDepth: 1.05, base: 0, height: plan.wall, step: 9))
+        }
         if level >= 5 { parts.append(trim(half: 1.05, z: plan.wall - 6)) }
         if level >= 3 { parts.append(merlons(half: 1.0, base: plan.wall, color: stone, front: false)) }
         parts.append(keep(level: level, plan: plan, stone: stone, roofColor: roofColor))
@@ -69,6 +74,7 @@ enum CastleArt {
         let half = 0.56
         var parts: [SKNode] = [
             Shape.box(size: Vec2(half * 2, half * 2), height: plan.keep - plan.wall, base: plan.wall, color: stone.shaded(1.05)),
+            Shape.stoneRows(halfWidth: half, halfDepth: half, base: plan.wall, height: plan.keep - plan.wall, step: 9),
             windows(half: half, z: plan.wall + (plan.keep - plan.wall) * 0.42, isLit: level >= 4)
         ]
         var top = plan.keep
@@ -111,6 +117,7 @@ enum CastleArt {
         let width = level >= 4 ? 0.7 : 0.62
         var parts: [SKNode] = [
             Shape.box(center: center, size: Vec2(width, width), height: height, color: stone.shaded(0.97)),
+            Shape.stoneRows(center: center, halfWidth: width / 2, halfDepth: width / 2, base: 0, height: height, step: 9),
             Shape.box(center: center, size: Vec2(width + 0.16, width + 0.16), height: 8, base: height, color: stone.shaded(1.08))
         ]
         if level >= 5 {
@@ -135,7 +142,8 @@ enum CastleArt {
         return Shape.group(parts)
     }
 
-    private static func roof(center: Vec2, half: Double, base: CGFloat, height: CGFloat, color: UIColor) -> SKNode {
+    /// A pointed roof with rows of tiles.
+    static func roof(center: Vec2, half: Double, base: CGFloat, height: CGFloat, color: UIColor) -> SKNode {
         let left = IsoProjection.point(center + Vec2(-half, half), height: base)
         let front = IsoProjection.point(center + Vec2(half, half), height: base)
         let right = IsoProjection.point(center + Vec2(half, -half), height: base)
@@ -145,8 +153,7 @@ enum CastleArt {
             Shape.polygon([left, front, peak], fill: color),
             Shape.polygon([front, right, peak], fill: color.shaded(0.74))
         ]
-        // Rows of tiles.
-        for t: CGFloat in [0.28, 0.55] {
+        for t: CGFloat in [0.14, 0.28, 0.42, 0.56, 0.7] {
             let edge = between(front, peak, t)
             parts.append(Shape.line([between(left, peak, t), edge], color: color.shaded(0.8), width: 1.5))
             parts.append(Shape.line([edge, between(right, peak, t)], color: color.shaded(0.6), width: 1.5))
