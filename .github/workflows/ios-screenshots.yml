@@ -39,3 +39,15 @@ jobs:
           path: |
             ${{ runner.temp }}/shots
             ${{ runner.temp }}/build.log
+
+      # Lets tools that can read logs, but not download artifacts, see the pictures.
+      - name: Print small screenshots to the log
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/shots"
+          for png in *.png; do
+            sips -s format jpeg -s formatOptions 80 --resampleWidth 804 "$png" --out "$RUNNER_TEMP/small.jpg" > /dev/null
+            echo "IMAGE-BEGIN ${png%.png}"
+            base64 -b 4000 -i "$RUNNER_TEMP/small.jpg"
+            echo "IMAGE-END"
+          done

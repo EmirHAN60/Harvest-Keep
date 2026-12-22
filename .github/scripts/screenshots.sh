@@ -22,7 +22,10 @@ xcrun simctl install "$device" "$app"
 start() { xcrun simctl launch --terminate-running-process "$device" "$bundle" "$@"; }
 shot() { xcrun simctl io "$device" screenshot "$out/$1.png"; }
 check_running() {
-  xcrun simctl spawn "$device" launchctl list | grep -q "$bundle" || { echo "::error::The game crashed ($1)"; exit 1; }
+  # Read the whole list first: `grep -q` on a live pipe kills launchctl and looks like a crash.
+  local running
+  running=$(xcrun simctl spawn "$device" launchctl list)
+  grep -q "$bundle" <<< "$running" || { echo "::error::The game crashed ($1)"; exit 1; }
 }
 
 start
@@ -40,6 +43,9 @@ done
 kill -INT "$video"
 wait "$video" || true
 check_running "normal run"
+# The raw recording is hundreds of megabytes.
+avconvert --source "$out/gameplay.mp4" --preset Preset960x540 --output "$out/gameplay-small.mp4" --replace
+rm "$out/gameplay.mp4"
 
 start -demoLoss
 sleep 60
