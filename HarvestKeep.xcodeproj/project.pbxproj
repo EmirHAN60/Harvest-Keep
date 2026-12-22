@@ -13,6 +13,7 @@
 		1F516EF62622D6843BCC8C09282D3F4E /* FieldNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DFE18B1A61640A88809D2527FB2FA7 /* FieldNode.swift */; };
 		21C55F7B08E485C0DF1708C8A1209E35 /* GameConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CCDCE9662F70FE49EA080AD659DD58C /* GameConfig.swift */; };
 		2E2A77268244B44B258F50F43B04D602 /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36F68E3E72D8EBC0850D3D9F234EFC2D /* GameView.swift */; };
+		D3A0C1E27B5F4A6890E1F2A3B4C5D601 /* DemoPilot.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3A0C1E27B5F4A6890E1F2A3B4C5D602 /* DemoPilot.swift */; };
 		2FB075D59F3AF8E695CB992FA66FFEDB /* CharacterLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7294E39328BBCB95DBA7F1B7100FC512 /* CharacterLook.swift */; };
 		38185A2527F2333D14994968474313BF /* DifficultyCurve.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9BF8FD4F9212A3E1483AB4E2CE12B4F /* DifficultyCurve.swift */; };
 		395474372464ADF371FD723EA6CED0DF /* StationNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2992F93DCC45C9F04C5CA2B7EAD8506 /* StationNode.swift */; };
@@ -51,6 +52,7 @@
 		2C2E89527759687F9EB097BCF538E6F5 /* Haptics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		2F37E27E3BE91EC3FB8C1253D373D93A /* SessionRecord.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionRecord.swift; sourceTree = "<group>"; };
 		36F68E3E72D8EBC0850D3D9F234EFC2D /* GameView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
+		D3A0C1E27B5F4A6890E1F2A3B4C5D602 /* DemoPilot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DemoPilot.swift; sourceTree = "<group>"; };
 		39DFE18B1A61640A88809D2527FB2FA7 /* FieldNode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FieldNode.swift; sourceTree = "<group>"; };
 		3CCDCE9662F70FE49EA080AD659DD58C /* GameConfig.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameConfig.swift; sourceTree = "<group>"; };
 		3F864E9B5228E62AA953E0D9091C5EA6 /* GameSimulation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameSimulation.swift; sourceTree = "<group>"; };
@@ -168,6 +170,7 @@
 			children = (
 				80281F36C070B01F9C7AF7392778C0A5 /* GameScene.swift */,
 				36F68E3E72D8EBC0850D3D9F234EFC2D /* GameView.swift */,
+				D3A0C1E27B5F4A6890E1F2A3B4C5D602 /* DemoPilot.swift */,
 				7130845509BA3BD070D99B7724956FFE /* HarvestKeepApp.swift */,
 			);
 			name = App;
@@ -293,6 +296,7 @@
 			files = (
 				7EF36D9708712F83109E1F27417BEFEE /* GameScene.swift in Sources */,
 				2E2A77268244B44B258F50F43B04D602 /* GameView.swift in Sources */,
+				D3A0C1E27B5F4A6890E1F2A3B4C5D601 /* DemoPilot.swift in Sources */,
 				672787CEE3BA83F87F4B6CFC1A53FFB4 /* HarvestKeepApp.swift in Sources */,
 				21C55F7B08E485C0DF1708C8A1209E35 /* GameConfig.swift in Sources */,
 				E16EA34C81DAB666023FE0DD2A44DF41 /* Theme.swift in Sources */,
