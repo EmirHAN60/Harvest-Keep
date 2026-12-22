@@ -18,7 +18,7 @@ final class EffectsLayer: SKNode {
     private let baker: TextureBaker
     private var active: [Particle] = []
     private var idle: [Particle] = []
-    private static let limit = 220
+    private static let limit = 320
 
     init(baker: TextureBaker) {
         self.baker = baker

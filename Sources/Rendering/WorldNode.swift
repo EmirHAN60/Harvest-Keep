@@ -8,17 +8,31 @@ final class WorldNode: SKNode {
         var remaining: CGFloat
     }
 
+    private struct Body {
+        let node: CharacterNode
+        let tier: Int
+    }
+
+    private struct FallingMeteor {
+        let sprite: SKSpriteNode
+        let target: Vec2
+        var remaining: CGFloat
+    }
+
     let effects: EffectsLayer
     private let simulation: GameSimulation
     private let baker: TextureBaker
+    private let ground: GroundNode
     private let field: FieldNode
     private let station: StationNode
     private let castle: SKSpriteNode
-    private let hero: CharacterNode
+    private let dome: SKSpriteNode
+    private var hero: CharacterNode
+    private var meteors: [FallingMeteor] = []
     private let stack: StackNode
     private let slash: SKSpriteNode
     private let guide: SKSpriteNode
-    private var fighters: [Int: CharacterNode] = [:]
+    private var fighters: [Int: Body] = [:]
     private var lastCooldowns: [Int: Double] = [:]
     private var arrows: [Int: SKSpriteNode] = [:]
     private var dying: [DyingBody] = []
@@ -29,26 +43,34 @@ final class WorldNode: SKNode {
     private var time: CGFloat = 0
     private static let slashSeconds: CGFloat = 0.16
     private static let deathSeconds: CGFloat = 0.3
+    private static let meteorSeconds: CGFloat = 0.32
 
     init(simulation: GameSimulation, baker: TextureBaker) {
         self.simulation = simulation
         self.baker = baker
         effects = EffectsLayer(baker: baker)
+        ground = GroundNode(simulation: simulation, baker: baker)
         field = FieldNode(simulation: simulation, baker: baker)
         station = StationNode(config: simulation.config.station, baker: baker)
-        castle = baker.sprite("castle.1") { SpriteFactory.castle(level: 1) }
-        hero = CharacterNode(look: .hero, baker: baker)
+        let level = simulation.castleLevel
+        castle = baker.sprite("castle.\(level)") { CastleArt.draw(level: level) }
+        dome = baker.sprite("dome", draw: SpriteFactory.dome)
+        hero = CharacterNode(look: .hero(tier: simulation.skinTier), baker: baker)
         stack = StackNode(baker: baker)
         slash = baker.sprite("slash", draw: SpriteFactory.slash)
         guide = baker.sprite("guide", draw: SpriteFactory.guideArrow)
         super.init()
 
-        addChild(GroundNode(config: simulation.config, baker: baker))
+        addChild(ground)
         addChild(field)
         addChild(station)
         castle.position = IsoProjection.point(simulation.config.castle.position)
         castle.zPosition = IsoProjection.depth(simulation.config.castle.position)
         addChild(castle)
+        dome.position = castle.position
+        dome.zPosition = castle.zPosition + 40
+        dome.isHidden = true
+        addChild(dome)
         addChild(hero)
         addChild(stack)
         slash.isHidden = true
@@ -63,15 +85,16 @@ final class WorldNode: SKNode {
         fatalError("Worlds are created in code")
     }
 
-    /// Screen-space focus for the camera: mostly the hero, pulled a little towards the castle.
-    var cameraFocus: CGPoint {
-        let heroPoint = IsoProjection.point(simulation.heroPosition)
-        let castlePoint = IsoProjection.point(simulation.config.castle.position, height: 60)
-        return CGPoint(x: heroPoint.x + (castlePoint.x - heroPoint.x) * 0.35, y: heroPoint.y + (castlePoint.y - heroPoint.y) * 0.35)
-    }
+    var heroPoint: CGPoint { IsoProjection.point(simulation.heroPosition) }
+
+    /// The part of the lane where the fighting happens. The camera keeps it below the top panels.
+    var frontPoint: CGPoint { IsoProjection.point(simulation.config.castle.position, height: 205) }
+
+    var skinTier: Int { simulation.skinTier }
 
     func update(_ dt: CGFloat) {
         time += dt
+        ground.update(dt)
         field.update(dt, simulation: simulation)
         station.update(dt, queue: simulation.stationQueue, isHeroInside: simulation.isHeroInDropZone)
         updateHero(dt)
@@ -81,6 +104,7 @@ final class WorldNode: SKNode {
         castleKick = max(0, castleKick - dt * 5)
         castle.xScale = 1 + castleKick * 0.04
         castle.yScale = 1 - castleKick * 0.04
+        updateSkillEffects(dt)
         castle.color = Theme.danger
         castle.colorBlendFactor = castleKick * 0.45
         effects.update(dt)
@@ -107,17 +131,17 @@ final class WorldNode: SKNode {
     }
 
     func showHit(id: Int, at ground: Vec2) {
-        fighters[id]?.flash()
+        fighters[id]?.node.flash()
         effects.burst(at: IsoProjection.point(ground, height: 24), depth: IsoProjection.depth(ground) + 5,
                       color: Theme.cropTip, count: 3, speed: 80, size: 0.6)
     }
 
     func showDeath(id: Int, kind: FighterKind, at ground: Vec2) {
         effects.burst(at: IsoProjection.point(ground, height: 18), depth: IsoProjection.depth(ground) + 5,
-                      color: CharacterLook.fighter(kind).body, count: 12, speed: 120, size: 1)
+                      color: CharacterLook.fighter(kind, tier: fighters[id]?.tier ?? 0).body, count: 12, speed: 120, size: 1)
         lastCooldowns[id] = nil
-        guard let node = fighters.removeValue(forKey: id) else { return }
-        dying.append(DyingBody(node: node, remaining: Self.deathSeconds))
+        guard let body = fighters.removeValue(forKey: id) else { return }
+        dying.append(DyingBody(node: body.node, remaining: Self.deathSeconds))
     }
 
     func showCastleHit(at ground: Vec2) {
@@ -130,8 +154,85 @@ final class WorldNode: SKNode {
 
     func showCastleUpgraded() {
         let level = simulation.castleLevel
-        baker.apply("castle.\(level)", to: castle) { SpriteFactory.castle(level: level) }
+        baker.apply("castle.\(level)", to: castle) { CastleArt.draw(level: level) }
+        castleKick = 1.6
         celebrateCastle(Theme.coin)
+        celebrateCastle(Theme.stone)
+    }
+
+    func showShieldBlock(at ground: Vec2) {
+        effects.burst(at: IsoProjection.point(ground, height: 30), depth: IsoProjection.depth(ground) + 50,
+                      color: Theme.color(of: .shield), count: 4, speed: 90, size: 0.8)
+    }
+
+    func showFieldExpanded() {
+        ground.showYard(side: simulation.fieldSide)
+        let side = simulation.fieldSide
+        for step in stride(from: 0.5, to: side, by: 1.2) {
+            for offset in [Vec2(side, step), Vec2(step, side)] {
+                let spot = simulation.config.field.origin + offset
+                effects.burst(at: IsoProjection.point(spot), depth: IsoProjection.depth(spot) + 5, color: Theme.soil.shaded(1.3), count: 4, speed: 90)
+            }
+        }
+    }
+
+    /// Dresses the hero and every ally in the new tier. Enemies keep theirs until the next ones arrive.
+    func showSkinUpgrade() {
+        hero.removeFromParent()
+        hero = CharacterNode(look: .hero(tier: simulation.skinTier), baker: baker)
+        hero.pop()
+        addChild(hero)
+        sparkle(at: simulation.heroPosition)
+        for unit in simulation.units { sparkle(at: unit.position) }
+    }
+
+    func showSkill(_ skill: SkillKind) {
+        let castle = simulation.config.castle.position
+        switch skill {
+        case .meteor:
+            let targets = simulation.enemies.map(\.position).filter { $0.distance(to: castle) <= simulation.config.meteorRadius }
+            for target in targets.prefix(14) {
+                let sprite = baker.sprite("meteor", draw: SpriteFactory.meteor)
+                sprite.zPosition = 870
+                addChild(sprite)
+                meteors.append(FallingMeteor(sprite: sprite, target: target, remaining: Self.meteorSeconds + CGFloat.random(in: 0...0.15)))
+            }
+        case .frost:
+            for enemy in simulation.enemies {
+                effects.burst(at: IsoProjection.point(enemy.position, height: 20), depth: IsoProjection.depth(enemy.position) + 5,
+                              color: Theme.color(of: .frost), count: 6, speed: 90)
+            }
+        case .rage:
+            for unit in simulation.units { sparkle(at: unit.position, color: Theme.color(of: .rage)) }
+        case .goldRush:
+            sparkle(at: simulation.heroPosition)
+            sparkle(at: simulation.config.station.machinePosition)
+        case .shield:
+            celebrateCastle(Theme.color(of: .shield))
+        }
+    }
+
+    private func sparkle(at ground: Vec2, color: UIColor = Theme.coin) {
+        effects.burst(at: IsoProjection.point(ground, height: 24), depth: IsoProjection.depth(ground) + 5, color: color, count: 9, speed: 120)
+    }
+
+    private func updateSkillEffects(_ dt: CGFloat) {
+        dome.isHidden = !simulation.isActive(.shield)
+        dome.alpha = 0.8 + sin(time * 5) * 0.2
+        dome.setScale(1.05 + sin(time * 3) * 0.015)
+
+        for index in meteors.indices.reversed() {
+            meteors[index].remaining -= dt
+            let meteor = meteors[index]
+            let height = max(0, meteor.remaining) / Self.meteorSeconds * 420
+            let point = IsoProjection.point(meteor.target, height: height + 8)
+            meteor.sprite.position = CGPoint(x: point.x + height * 0.45, y: point.y)
+            guard meteor.remaining <= 0 else { continue }
+            effects.burst(at: IsoProjection.point(meteor.target, height: 8), depth: IsoProjection.depth(meteor.target) + 20,
+                          color: Theme.warning, count: 9, speed: 190, size: 1.3)
+            meteor.sprite.removeFromParent()
+            meteors.remove(at: index)
+        }
     }
 
     private func celebrateCastle(_ color: UIColor) {
@@ -153,7 +254,7 @@ final class WorldNode: SKNode {
 
         stack.position = CGPoint(x: point.x - hero.facing * 15, y: point.y + 14)
         stack.zPosition = depth - 0.2
-        stack.update(dt, count: simulation.carried, isFull: simulation.isStackFull, velocity: velocity)
+        stack.update(dt, count: simulation.carried, isFull: simulation.isStackFull, velocity: velocity, facing: hero.facing)
 
         slashRemaining = max(0, slashRemaining - dt)
         slash.isHidden = slashRemaining == 0
@@ -173,8 +274,13 @@ final class WorldNode: SKNode {
     }
 
     private func updateFighters(_ dt: CGFloat) {
+        let isFrozen = simulation.isActive(.frost), isRaging = simulation.isActive(.rage)
         for fighter in simulation.units + simulation.enemies {
-            let node = fighters[fighter.id] ?? makeNode(for: fighter)
+            let node = node(for: fighter)
+            switch fighter.kind {
+            case .enemy: node.statusTint = isFrozen ? Theme.color(of: .frost) : nil
+            case .unit: node.statusTint = isRaging ? Theme.color(of: .rage).shaded(1.3) : nil
+            }
             node.position = IsoProjection.point(fighter.position)
             node.zPosition = IsoProjection.depth(fighter.position)
             node.setHealth(fighter.hp / fighter.stats.maxHP)
@@ -192,12 +298,17 @@ final class WorldNode: SKNode {
         }
     }
 
-    private func makeNode(for fighter: Fighter) -> CharacterNode {
+    /// The fighter's body, rebuilt whenever it changes to a new skin tier.
+    private func node(for fighter: Fighter) -> CharacterNode {
+        if let body = fighters[fighter.id] {
+            if body.tier == fighter.skinTier { return body.node }
+            body.node.removeFromParent()
+        }
         var barColor = Theme.positive
         if case .enemy = fighter.kind { barColor = Theme.danger }
-        let node = CharacterNode(look: .fighter(fighter.kind), baker: baker, barColor: barColor)
+        let node = CharacterNode(look: .fighter(fighter.kind, tier: fighter.skinTier), baker: baker, barColor: barColor)
         node.pop()
-        fighters[fighter.id] = node
+        fighters[fighter.id] = Body(node: node, tier: fighter.skinTier)
         addChild(node)
         return node
     }
@@ -235,7 +346,7 @@ final class WorldNode: SKNode {
     /// Points at the next useful place: the station when loaded, the field when empty.
     private func updateGuide() {
         let field = simulation.config.field
-        let fieldCenter = field.origin + Vec2(field.width / 2, field.depth / 2)
+        let fieldCenter = field.origin + Vec2(simulation.fieldSide / 2, simulation.fieldSide / 2)
         let target: Vec2
         let isNeeded: Bool
         if simulation.isStackFull {

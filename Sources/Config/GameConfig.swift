@@ -7,22 +7,38 @@ import Foundation
 struct HeroConfig {
     var moveSpeed = 4.3
     var radius = 0.35
-    var carryCap = 20
     var harvestRadius = 0.95
     var swingInterval = 0.18
     var cellsPerSwing = 4
 }
 
+/// One growth step of the farm. The field is a square of `size` x `size` cells.
+struct FieldStage {
+    var firstWave: Int
+    var size: Int
+    var carryCap: Int
+}
+
 struct FieldConfig {
     var origin = Vec2(11.5, 11.5)
-    var columns = 14
-    var rows = 14
     var cellSize = 0.5
     var cropsPerBundle = 4
     var regrowSeconds = 11.0
+    /// Seconds until freshly opened land is ready to cut.
+    var sproutSeconds = 1.5...4.0
+    /// Walkable strip between the crops and the fence.
+    var margin = 0.5
+    /// Harder waves open more land and a bigger backpack. Sizes must not shrink.
+    var stages = [
+        FieldStage(firstWave: 1, size: 14, carryCap: 20),
+        FieldStage(firstWave: 4, size: 16, carryCap: 26),
+        FieldStage(firstWave: 7, size: 18, carryCap: 32),
+        FieldStage(firstWave: 10, size: 20, carryCap: 40),
+        FieldStage(firstWave: 14, size: 22, carryCap: 50)
+    ]
 
-    var width: Double { Double(columns) * cellSize }
-    var depth: Double { Double(rows) * cellSize }
+    /// Cells per side once every stage is open. Cell indices always use this width.
+    var gridSize: Int { stages.map(\.size).max() ?? 0 }
 }
 
 struct StationConfig {
@@ -39,7 +55,7 @@ struct StationConfig {
 struct CastleConfig {
     var position = Vec2(9, 9)
     var radius = 1.5
-    var maxHP = 400.0
+    var maxHP = 2000.0
     var damage = 9.0
     var attackInterval = 0.9
     var range = 6.0
@@ -49,7 +65,7 @@ struct CastleConfig {
     var maxLevel = 6
     var upgradeCost = 120
     var upgradeCostGrowth = 1.55
-    var hpPerLevel = 100.0
+    var hpPerLevel = 500.0
     var damageGrowthPerLevel = 1.35
 }
 
@@ -85,7 +101,7 @@ struct ArmyConfig {
     /// Units engage enemies that come this close to the castle.
     var guardRadius = 6.5
     var slotsPerRow = 4
-    var slotSpacing = 0.85
+    var slotSpacing = 1.0
 }
 
 struct LaneConfig {
@@ -99,7 +115,7 @@ struct LaneConfig {
 struct DifficultyConfig {
     var firstSpawnDelay = 4.0
     /// Difficulty climbs until this moment and then stays at its peak forever.
-    var secondsToPeak = 240.0
+    var secondsToPeak = 400.0
     var rampExponent = 1.15
     var startSpawnInterval = 3.0
     var peakSpawnInterval = 0.55
@@ -113,6 +129,53 @@ struct EconomyConfig {
     var pointsPerSecond = 1.0
 }
 
+struct SkinConfig {
+    /// Allies and newly arriving enemies change their look every this many waves.
+    var wavesPerTier = 10
+}
+
+/// Active skills. They cost gems and work at any moment of a run.
+enum SkillKind: String, CaseIterable, Codable {
+    case frost, meteor, rage, goldRush, shield
+}
+
+struct SkillConfig {
+    var gemCost: Int
+    /// How long the effect lasts. Zero for instant skills.
+    var duration: Double
+    var cooldown: Double
+}
+
+/// One offer on the last stand card.
+struct LastStandBoost {
+    enum Kind: String, CaseIterable { case archers, guardians, royal }
+
+    var kind: Kind
+    var gemCost: Int
+    /// Extra troops. They may exceed the normal army limit.
+    var troops: [(unit: UnitKind, count: Int)]
+    var healFraction: Double
+}
+
+struct LastStandConfig {
+    /// Castle health at which the offer appears.
+    var triggerFraction = 0.25
+    var offersPerRun = 1
+    var boosts = [
+        LastStandBoost(kind: .archers, gemCost: 90, troops: [(.archer, 5)], healFraction: 0.25),
+        LastStandBoost(kind: .guardians, gemCost: 140, troops: [(.guardian, 3)], healFraction: 0.25),
+        LastStandBoost(kind: .royal, gemCost: 240, troops: [(.archer, 4), (.guardian, 3)], healFraction: 0.6)
+    ]
+}
+
+struct GemConfig {
+    /// Given once, so everyone can try a skill or a boost for free.
+    var welcomeGift = 150
+    /// Free gems for surviving: `gemsPerMilestone` every `wavesPerMilestone` waves.
+    var wavesPerMilestone = 5
+    var gemsPerMilestone = 10
+}
+
 struct FeelConfig {
     var maxFrameStep = 1.0 / 20.0
     var hitstopLight = 0.035
@@ -122,6 +185,8 @@ struct FeelConfig {
     var shakeDecay = 5.0
     /// Ignore replay taps for this long so a held joystick can't skip the results.
     var replayGuardSeconds = 0.45
+    /// Cards that spend gems ignore taps for a little longer.
+    var spendGuardSeconds = 0.7
 }
 
 struct GameConfig {
@@ -133,25 +198,27 @@ struct GameConfig {
     var lane = LaneConfig()
     var difficulty = DifficultyConfig()
     var economy = EconomyConfig()
+    var skins = SkinConfig()
+    var lastStand = LastStandConfig()
+    var gems = GemConfig()
     var feel = FeelConfig()
 
-    /// Corners of the rectangle the hero can walk in.
+    /// Back corner of the area the hero can walk in. The front corner follows the field size.
     var walkableMin = Vec2(6.2, 6.2)
-    var walkableMax = Vec2(19, 19)
     var heroStart = Vec2(11, 13.6)
 
     var units: [UnitKind: UnitConfig] = [
         .militia: UnitConfig(
-            cost: 50, rallyDistance: 3.4,
+            cost: 50, rallyDistance: 4.6,
             stats: FighterStats(maxHP: 60, damage: 9, attackInterval: 0.7, range: 0.75, moveSpeed: 2.4, radius: 0.32)
         ),
         .archer: UnitConfig(
-            cost: 90, rallyDistance: 2.1,
+            cost: 90, rallyDistance: 3.7,
             stats: FighterStats(maxHP: 38, damage: 13, attackInterval: 1.0, range: 5.2, moveSpeed: 2.2, radius: 0.3,
                                 projectileSpeed: 10)
         ),
         .guardian: UnitConfig(
-            cost: 180, rallyDistance: 4.2,
+            cost: 180, rallyDistance: 5.2,
             stats: FighterStats(maxHP: 240, damage: 22, attackInterval: 1.1, range: 0.9, moveSpeed: 1.9, radius: 0.42)
         )
     ]
@@ -171,7 +238,25 @@ struct GameConfig {
         )
     ]
 
+    var skills: [SkillKind: SkillConfig] = [
+        .frost: SkillConfig(gemCost: 40, duration: 6, cooldown: 25),
+        .meteor: SkillConfig(gemCost: 60, duration: 0, cooldown: 25),
+        .rage: SkillConfig(gemCost: 50, duration: 12, cooldown: 30),
+        .goldRush: SkillConfig(gemCost: 45, duration: 25, cooldown: 40),
+        .shield: SkillConfig(gemCost: 50, duration: 10, cooldown: 30)
+    ]
+    var meteorDamage = 260.0
+    /// The meteor hits every enemy this close to the castle.
+    var meteorRadius = 10.5
+    var rageAttackSpeed = 2.0
+    var goldRushMultiplier = 2
+
     static let standard = GameConfig()
+
+    func skill(_ kind: SkillKind) -> SkillConfig {
+        guard let config = skills[kind] else { preconditionFailure("Missing skill config: \(kind)") }
+        return config
+    }
 
     func unit(_ kind: UnitKind) -> UnitConfig {
         guard let config = units[kind] else { preconditionFailure("Missing unit config: \(kind)") }

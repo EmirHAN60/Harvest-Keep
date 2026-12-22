@@ -15,6 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check the game rules
+        run: |
+          swiftc -o "$RUNNER_TEMP/checks" Sources/Core/*.swift Sources/Config/GameConfig.swift .github/scripts/checks/main.swift
+          "$RUNNER_TEMP/checks"
+
       - name: Build
         run: |
           set -o pipefail
@@ -29,9 +34,6 @@ jobs:
               exit 1
             }
 
-      - name: Install ffmpeg
-        run: command -v ffmpeg || brew install --quiet ffmpeg
-
       - name: Play in the iPhone simulator
         run: bash .github/scripts/screenshots.sh "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/HarvestKeep.app" "$RUNNER_TEMP/shots"
 
@@ -44,7 +46,7 @@ jobs:
             ${{ runner.temp }}/build.log
 
       # Lets tools that can read logs, but not download artifacts, see the pictures.
-      - name: Print small screenshots and the video to the log
+      - name: Print small screenshots to the log
         if: always()
         run: |
           cd "$RUNNER_TEMP/shots"
@@ -54,8 +56,3 @@ jobs:
             base64 -b 4000 -i "$RUNNER_TEMP/small.jpg"
             echo "IMAGE-END"
           done
-          if [ -f gameplay-small.mp4 ] && [ "$(stat -f %z gameplay-small.mp4)" -lt 15000000 ]; then
-            echo "VIDEO-BEGIN"
-            base64 -b 4000 -i gameplay-small.mp4
-            echo "VIDEO-END"
-          fi

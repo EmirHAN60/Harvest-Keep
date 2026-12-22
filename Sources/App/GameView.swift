@@ -9,12 +9,14 @@ struct GameView: UIViewRepresentable {
 /// Hosts the scene and keeps its size and safe area in step with the window.
 final class GameSKView: SKView {
     private var gameScene: GameScene?
+    private let services = GameServices()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isMultipleTouchEnabled = true
         ignoresSiblingOrder = true
         preferredFramesPerSecond = 60
+        services.start()
     }
 
     @available(*, unavailable)
@@ -38,7 +40,7 @@ final class GameSKView: SKView {
         if let gameScene {
             gameScene.layout(viewSize: bounds.size, viewInsets: insets)
         } else {
-            let scene = GameScene(config: .standard)
+            let scene = GameScene(config: .standard, services: services)
             scene.layout(viewSize: bounds.size, viewInsets: insets)
             gameScene = scene
             presentScene(scene)

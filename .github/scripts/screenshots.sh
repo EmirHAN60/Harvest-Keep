@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs the built app in an iPhone simulator, lets the demo pilot play, and saves screenshots and a video.
+# Runs the built app in an iPhone simulator, lets the demo pilot play, and saves screenshots.
 set -euo pipefail
 app="$1"
 out="$2"
@@ -27,37 +27,39 @@ check_running() {
   running=$(xcrun simctl spawn "$device" launchctl list)
   grep -q "$bundle" <<< "$running" || { echo "::error::The game crashed ($1)"; exit 1; }
 }
+show_logs() {
+  xcrun simctl spawn "$device" log show --last 15m --info --style compact \
+    --predicate 'subsystem == "HarvestKeep"' | tail -40 || true
+}
+trap show_logs EXIT
 
 # The first launch on a fresh simulator can stall for over a minute, so warm up before taking pictures.
 start
 sleep 45
-shot 00-warm-up
-start
-sleep 4
-shot 01-start
-
 start -demo
-sleep 3
-xcrun simctl io "$device" recordVideo --codec h264 --force "$out/gameplay.mp4" &
-video=$!
-for second in 010 020 035 050 070 090 120 150; do
-  while [ $((SECONDS)) -lt $((${began:=$SECONDS} + 10#$second)) ]; do sleep 1; done
-  shot "02-play-${second}s"
-done
-kill -INT "$video"
-wait "$video" || true
+sleep 12
+shot 01-wave-1
+sleep 58
+shot 02-wave-4
 check_running "normal run"
-# The raw recording is hundreds of megabytes, and the hosted Mac has no hardware decoder for avconvert.
-ffmpeg -loglevel error -y -i "$out/gameplay.mp4" -t 100 -vf scale=540:-2,fps=30 \
-  -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -movflags +faststart "$out/gameplay-small.mp4"
-rm "$out/gameplay.mp4"
 
-start -demoLoss
-sleep 60
-shot 03-game-over
-check_running "game over"
+stage() { start -demo -demoWave "$2" -demoCastle "$3"; sleep 12; shot "$1"; check_running "$1"; }
+stage 03-wave-8-castle-3 8 3
+stage 04-wave-11-castle-4 11 4
+stage 05-wave-21-castle-5 21 5
+stage 06-wave-31-castle-6 31 6
+stage 07-wave-41-castle-6 41 6
+start -demo -demoCastle 2; sleep 4; shot 08-castle-2
 
-start -demo -AppleLanguages "(tr)" -AppleLocale tr_TR
-sleep 25
-shot 04-turkish
-check_running "Turkish"
+start -demo -demoShop; sleep 8; shot 10-shop
+start -demo -demoSkill frost; sleep 5; shot 11-skill
+start -demoLoss -demoLastStand; sleep 40; shot 12-last-stand
+start -demoLoss; sleep 50; shot 13-game-over
+start -demo -demoWave 11 -demoCastle 4 -AppleLanguages "(tr)" -AppleLocale tr_TR; sleep 8; shot 14-turkish
+start -demoLoss -demoLastStand -AppleLanguages "(tr)" -AppleLocale tr_TR; sleep 40; shot 15-last-stand-turkish
+check_running "cards"
+
+# Loses, taps Replay and should land on Google's test ad.
+start -demoLoss -demoAds
+for second in 40 50 60; do sleep $((second == 40 ? 40 : 10)); shot "16-ad-${second}s"; done
+check_running "ads"

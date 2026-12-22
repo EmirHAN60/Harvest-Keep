@@ -15,6 +15,8 @@ final class CharacterNode: SKNode {
     private var flashRemaining: CGFloat = 0
     private var popRemaining: CGFloat = 0
     private(set) var facing: CGFloat = 1
+    /// Colors the body while a skill affects this character.
+    var statusTint: UIColor?
 
     private static let swingSeconds: CGFloat = 0.2
     private static let popSeconds: CGFloat = 0.25
@@ -26,12 +28,12 @@ final class CharacterNode: SKNode {
             leg.position = CGPoint(x: x, y: 9)
             return leg
         }
-        torso = baker.sprite("torso.\(look.name)") { look.drawTorso() }
-        weapon = baker.sprite("weapon.\(look.weapon.rawValue)") { look.drawWeapon() }
+        torso = baker.sprite("torso.\(look.name).\(look.tier.key)") { look.drawTorso() }
+        weapon = baker.sprite("weapon.\(look.weapon.rawValue).\(look.tier.key)") { look.drawWeapon() }
         barFill = SKSpriteNode(color: barColor, size: CGSize(width: 26, height: 3))
         super.init()
 
-        let shadow = baker.sprite("shadow") { Shape.ellipse(width: 26, height: 13, fill: Theme.shadow) }
+        let shadow = baker.sprite("shadow") { Shape.group([Shape.soft(width: 38, height: 20, alpha: 0.5)]) }
         shadow.setScale(look.scale)
         shadow.zPosition = -0.3
         addChild(shadow)
@@ -91,8 +93,13 @@ final class CharacterNode: SKNode {
         weapon.zRotation = -0.35 - sin(swing * .pi) * 1.5
 
         flashRemaining = max(0, flashRemaining - dt)
-        torso.color = Theme.danger
-        torso.colorBlendFactor = flashRemaining > 0 ? 0.8 : 0
+        if flashRemaining > 0 {
+            torso.color = Theme.danger
+            torso.colorBlendFactor = 0.8
+        } else {
+            torso.color = statusTint ?? .white
+            torso.colorBlendFactor = statusTint == nil ? 0 : 0.6
+        }
 
         popRemaining = max(0, popRemaining - dt)
         let pop = 1 + sin(popRemaining / Self.popSeconds * .pi) * 0.25

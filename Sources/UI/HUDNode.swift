@@ -11,19 +11,24 @@ final class HUDNode: SKNode {
 
     private let baker: TextureBaker
     private let buttons: [ActionButton]
-    private let scoreLabel = Shape.label("0", size: 30, align: .left)
-    private let bestLabel = Shape.label("", size: 13, color: Theme.textDim, align: .left)
-    private let coinLabel = Shape.label("0", size: 20, align: .right)
+    private let skillButtons: [SkillButton]
+    private let scoreLabel = Shape.label("0", size: 22, align: .left)
+    private let bestLabel = Shape.label("", size: 11, color: Theme.textDim, align: .left)
+    private let coinLabel = Shape.label("0", size: 18, align: .right)
+    private let gemLabel = Shape.label("0", size: 18, align: .right)
+    private let carryLabel = Shape.label("", size: 14, align: .left)
     private let coinIcon: SKSpriteNode
+    private let gemIcon: SKSpriteNode
     private let hpFill = SKSpriteNode(color: Theme.positive, size: CGSize(width: 100, height: 12))
     private let hpLabel = Shape.label("", size: 11)
     private let armyLabel = Shape.label("", size: 13)
     private let waveLabel = Shape.label("", size: 13)
-    private let toast = Shape.label("", size: 32)
-    private let toastShadow = Shape.label("", size: 32, color: Theme.panel)
+    private let toast = Shape.label("", size: 27)
+    private let toastShadow = Shape.label("", size: 27, color: Theme.panel)
     private let hint = Shape.label(L10n.hint, size: 18)
     private let alarm: SKShapeNode
     private let pauseCenter: CGPoint
+    private let gemCenter: CGPoint
     private let toastWidth: CGFloat
     private var flying: [FlyingCoin] = []
     private var shownCoins = -1
@@ -32,16 +37,21 @@ final class HUDNode: SKNode {
     private var shownHP = -1
     private var shownMaxHP = -1
     private var shownArmy = -1
+    private var shownGems = -1
+    private var shownCarry = (count: -1, cap: -1)
     private var shownWave = -1
     private var toastRemaining: CGFloat = 0
+    private var waitingToasts: [(text: String, color: UIColor)] = []
+    private var gemPop: CGFloat = 0
     private var coinPop: CGFloat = 0
     private var alarmLevel: CGFloat = 0
     private var hintAlpha: CGFloat = 1
     private var time: CGFloat = 0
     private static let toastSeconds: CGFloat = 1.5
     private static let flySeconds: CGFloat = 0.5
+    private let waveLabelWidth: CGFloat = 64
 
-    init(size: CGSize, insets: UIEdgeInsets, baker: TextureBaker) {
+    init(size: CGSize, insets: UIEdgeInsets, config: GameConfig, baker: TextureBaker) {
         self.baker = baker
         let left = -size.width / 2 + 12
         let right = size.width / 2 - 12
@@ -57,20 +67,34 @@ final class HUDNode: SKNode {
                                       y: bottom + buttonSize.height / 2)
             return button
         }
+        let skillStep = SkillButton.radius * 2 + 14
+        skillButtons = SkillKind.allCases.enumerated().map { index, skill in
+            let button = SkillButton(skill: skill, cost: config.skill(skill).gemCost, baker: baker)
+            button.position = CGPoint(x: right - SkillButton.radius + 2,
+                                      y: bottom + buttonSize.height + 40 + CGFloat(SkillKind.allCases.count - 1 - index) * skillStep)
+            return button
+        }
         coinIcon = baker.sprite("coin", draw: SpriteFactory.coin)
+        gemIcon = baker.sprite("gem", draw: SpriteFactory.gem)
         alarm = SKShapeNode(rect: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height))
         pauseCenter = CGPoint(x: right - 19, y: top - 19)
-        toastWidth = size.width - 48
+        gemCenter = CGPoint(x: pauseCenter.x - 27 - 46, y: top - 19)
+        toastWidth = size.width - 130
         super.init()
 
         for button in buttons {
             button.zPosition = 10
             addChild(button)
         }
+        for button in skillButtons {
+            button.zPosition = 10
+            addChild(button)
+        }
         buildScore(left: left, top: top)
         buildCoins(top: top)
-        buildCastleBar(left: left, right: right, y: top - 62)
-        buildMessages(size: size, bottom: bottom + buttonSize.height)
+        buildCastleBar(left: left, right: right, y: top - 56)
+        buildCarry(left: left, y: bottom + buttonSize.height + 24, baker: baker)
+        buildMessages(size: size, bottom: bottom + buttonSize.height + 40)
 
         alarm.strokeColor = Theme.danger
         alarm.fillColor = .clear
@@ -91,13 +115,30 @@ final class HUDNode: SKNode {
         buttons.first { $0.contains(hudPoint: point) }
     }
 
+    func skillButton(at point: CGPoint) -> SkillButton? {
+        skillButtons.first { $0.contains(hudPoint: point) }
+    }
+
+    func isGemButton(at point: CGPoint) -> Bool {
+        abs(point.x - gemCenter.x) <= 49 && abs(point.y - gemCenter.y) <= 24
+    }
+
     func isPauseButton(at point: CGPoint) -> Bool {
         abs(point.x - pauseCenter.x) <= 26 && abs(point.y - pauseCenter.y) <= 26
     }
 
     // MARK: Feedback
 
+    /// Messages that arrive together are shown one after another.
     func showToast(_ text: String, color: UIColor = Theme.text) {
+        if toastRemaining > 0 {
+            if waitingToasts.count < 4 { waitingToasts.append((text, color)) }
+        } else {
+            present(text, color: color)
+        }
+    }
+
+    private func present(_ text: String, color: UIColor) {
         for label in [toast, toastShadow] {
             label.text = text
             label.fit(width: toastWidth)
@@ -119,9 +160,15 @@ final class HUDNode: SKNode {
     func raiseAlarm() { alarmLevel = 1 }
     func dismissHint() { hintAlpha = min(hintAlpha, 0.99) }
 
-    func update(_ dt: CGFloat, simulation: GameSimulation) {
+    func update(_ dt: CGFloat, simulation: GameSimulation, gems: Int) {
         time += dt
         updateLabels(simulation)
+        updateGems(gems, dt)
+        for button in skillButtons {
+            button.update(dt, active: simulation.effectRemaining[button.skill, default: 0],
+                          cooldown: simulation.skillCooldown[button.skill, default: 0],
+                          isAffordable: gems >= simulation.config.skill(button.skill).gemCost)
+        }
         for button in buttons {
             button.update(dt, cost: simulation.cost(of: button.action), state: simulation.state(of: button.action))
         }
@@ -129,7 +176,7 @@ final class HUDNode: SKNode {
         updateToast(dt)
 
         coinPop = max(0, coinPop - dt * 6)
-        coinIcon.setScale(1.15 + coinPop * 0.35)
+        coinIcon.setScale(1 + coinPop * 0.35)
         alarmLevel = max(0, alarmLevel - dt * 1.8)
         let hpFraction = CGFloat(simulation.castleHP / simulation.castleMaxHP)
         let lowPulse = hpFraction < 0.3 ? 0.25 + sin(time * 6) * 0.15 : 0
@@ -141,13 +188,13 @@ final class HUDNode: SKNode {
     // MARK: Layout
 
     private func buildScore(left: CGFloat, top: CGFloat) {
-        scoreLabel.position = CGPoint(x: left + 2, y: top - 14)
-        bestLabel.position = CGPoint(x: left + 3, y: top - 37)
+        scoreLabel.position = CGPoint(x: left + 4, y: top - 13)
+        bestLabel.position = CGPoint(x: left + 4, y: top - 29.5)
         for label in [scoreLabel, bestLabel] {
             label.zPosition = 11
             addChild(label)
         }
-        let back = Shape.roundedRect(CGRect(x: left - 6, y: top - 48, width: 136, height: 50), radius: 14,
+        let back = Shape.roundedRect(CGRect(x: left - 4, y: top - 38, width: 112, height: 38), radius: 13,
                                      fill: Theme.panel.withAlphaComponent(0.72))
         back.zPosition = 10
         addChild(back)
@@ -163,11 +210,26 @@ final class HUDNode: SKNode {
         pauseIcon.zPosition = 11
         addChild(pauseIcon)
 
-        let coinRight = pauseCenter.x - 27
-        let back = Shape.roundedRect(CGRect(x: coinRight - 104, y: top - 38, width: 104, height: 38), radius: 19, fill: Theme.panel)
+        let gemBack = Shape.roundedRect(CGRect(x: -46, y: -19, width: 92, height: 38), radius: 19, fill: Theme.panel, stroke: Theme.gemDark, lineWidth: 2)
+        gemBack.position = gemCenter
+        gemBack.zPosition = 10
+        addChild(gemBack)
+        gemIcon.position = CGPoint(x: gemCenter.x - 30, y: gemCenter.y)
+        gemIcon.zPosition = 11
+        addChild(gemIcon)
+        gemLabel.position = CGPoint(x: gemCenter.x + 18, y: gemCenter.y)
+        gemLabel.zPosition = 11
+        addChild(gemLabel)
+        let plus = Shape.label("+", size: 20, color: Theme.positive)
+        plus.position = CGPoint(x: gemCenter.x + 31, y: gemCenter.y + 1)
+        plus.zPosition = 11
+        addChild(plus)
+
+        let coinRight = gemCenter.x - 46 - 6
+        let back = Shape.roundedRect(CGRect(x: coinRight - 90, y: top - 38, width: 90, height: 38), radius: 19, fill: Theme.panel)
         back.zPosition = 10
         addChild(back)
-        coinIcon.position = CGPoint(x: coinRight - 86, y: top - 19)
+        coinIcon.position = CGPoint(x: coinRight - 73, y: top - 19)
         coinIcon.zPosition = 11
         addChild(coinIcon)
         coinLabel.position = CGPoint(x: coinRight - 13, y: top - 19)
@@ -176,8 +238,8 @@ final class HUDNode: SKNode {
     }
 
     private func buildCastleBar(left: CGFloat, right: CGFloat, y: CGFloat) {
-        let armyWidth: CGFloat = 62
-        let barLeft = left + 24
+        let armyWidth: CGFloat = 62, waveWidth: CGFloat = 76
+        let barLeft = left + waveWidth + 28
         let barWidth = right - armyWidth - 8 - barLeft
         let back = Shape.roundedRect(CGRect(x: barLeft - 3, y: y - 9, width: barWidth + 6, height: 18), radius: 5, fill: Theme.panel)
         back.zPosition = 10
@@ -191,7 +253,7 @@ final class HUDNode: SKNode {
         hpLabel.zPosition = 12
         addChild(hpLabel)
         let heart = IconFactory.heart(size: 20)
-        heart.position = CGPoint(x: left + 8, y: y)
+        heart.position = CGPoint(x: left + waveWidth + 13, y: y)
         heart.zPosition = 13
         addChild(heart)
 
@@ -209,18 +271,32 @@ final class HUDNode: SKNode {
         armyLabel.zPosition = 11
         addChild(armyLabel)
 
-        let waveBack = Shape.roundedRect(CGRect(x: -52, y: y - 35, width: 104, height: 21), radius: 10.5,
-                                         fill: Theme.panel.withAlphaComponent(0.72))
+        let waveBack = Shape.roundedRect(CGRect(x: left - 4, y: y - 12, width: waveWidth, height: 24), radius: 12, fill: Theme.panel)
         waveBack.zPosition = 10
         addChild(waveBack)
-        waveLabel.position = CGPoint(x: 0, y: y - 24.5)
+        waveLabel.position = CGPoint(x: left - 4 + waveWidth / 2, y: y)
         waveLabel.zPosition = 11
         addChild(waveLabel)
     }
 
+    /// How much the hero carries. Shows the bigger backpack after every field upgrade.
+    private func buildCarry(left: CGFloat, y: CGFloat, baker: TextureBaker) {
+        let back = Shape.roundedRect(CGRect(x: left - 4, y: y - 13, width: 92, height: 26), radius: 13, fill: Theme.panel.withAlphaComponent(0.85))
+        back.zPosition = 10
+        addChild(back)
+        let bundle = baker.sprite("bundle", draw: SpriteFactory.bundle)
+        bundle.position = CGPoint(x: left + 13, y: y - 4)
+        bundle.setScale(0.75)
+        bundle.zPosition = 11
+        addChild(bundle)
+        carryLabel.position = CGPoint(x: left + 30, y: y)
+        carryLabel.zPosition = 11
+        addChild(carryLabel)
+    }
+
     private func buildMessages(size: CGSize, bottom: CGFloat) {
-        toastShadow.position = CGPoint(x: 0, y: size.height * 0.2 - 2.5)
-        toast.position = CGPoint(x: 0, y: size.height * 0.2)
+        toastShadow.position = CGPoint(x: -22, y: bottom + 57.5)
+        toast.position = CGPoint(x: -22, y: bottom + 60)
         toastShadow.zPosition = 20
         toast.zPosition = 21
         toast.alpha = 0
@@ -228,8 +304,8 @@ final class HUDNode: SKNode {
         addChild(toastShadow)
         addChild(toast)
 
-        hint.fit(width: size.width - 60)
-        hint.position = CGPoint(x: 0, y: bottom + 34)
+        hint.fit(width: size.width - 130)
+        hint.position = CGPoint(x: -22, y: bottom + 22)
         hint.zPosition = 20
         addChild(hint)
     }
@@ -240,19 +316,19 @@ final class HUDNode: SKNode {
         if simulation.score != shownScore {
             shownScore = simulation.score
             scoreLabel.text = shownScore.formatted()
-            scoreLabel.fit(width: 120)
+            scoreLabel.fit(width: 100)
         }
         let best = max(simulation.bestToBeat, simulation.score)
         if best != shownBest {
             shownBest = best
             bestLabel.text = L10n.best(best)
-            bestLabel.fit(width: 120)
+            bestLabel.fit(width: 100)
             bestLabel.fontColor = simulation.bestToBeat > 0 && simulation.score >= simulation.bestToBeat ? Theme.coin : Theme.textDim
         }
         if simulation.coins != shownCoins {
             shownCoins = simulation.coins
             coinLabel.text = shownCoins.formatted()
-            coinLabel.fit(width: 58)
+            coinLabel.fit(width: 50)
         }
         let hp = Int(simulation.castleHP.rounded(.up)), maxHP = Int(simulation.castleMaxHP)
         if hp != shownHP || maxHP != shownMaxHP {
@@ -263,6 +339,11 @@ final class HUDNode: SKNode {
             hpFill.xScale = max(fraction, 0.001)
             hpFill.color = fraction > 0.6 ? Theme.positive : (fraction > 0.3 ? Theme.warning : Theme.danger)
         }
+        if simulation.carried != shownCarry.count || simulation.carryCap != shownCarry.cap {
+            shownCarry = (simulation.carried, simulation.carryCap)
+            carryLabel.text = "\(shownCarry.count)/\(shownCarry.cap)"
+            carryLabel.fontColor = simulation.isStackFull ? Theme.coin : Theme.text
+        }
         if simulation.units.count != shownArmy {
             shownArmy = simulation.units.count
             armyLabel.text = "\(shownArmy)/\(simulation.config.army.capacity)"
@@ -271,8 +352,19 @@ final class HUDNode: SKNode {
         if simulation.wave != shownWave {
             shownWave = simulation.wave
             waveLabel.text = L10n.wave(shownWave)
-            waveLabel.fit(width: 92)
+            waveLabel.fit(width: waveLabelWidth)
         }
+    }
+
+    private func updateGems(_ gems: Int, _ dt: CGFloat) {
+        if gems != shownGems {
+            if shownGems >= 0 { gemPop = 1 }
+            shownGems = gems
+            gemLabel.text = gems.formatted()
+            gemLabel.fit(width: 40)
+        }
+        gemPop = max(0, gemPop - dt * 3)
+        gemIcon.setScale(1 + gemPop * 0.4)
     }
 
     private func updateFlyingCoins(_ dt: CGFloat) {
@@ -296,6 +388,10 @@ final class HUDNode: SKNode {
 
     private func updateToast(_ dt: CGFloat) {
         toastRemaining = max(0, toastRemaining - dt)
+        if toastRemaining == 0, !waitingToasts.isEmpty {
+            let next = waitingToasts.removeFirst()
+            return present(next.text, color: next.color)
+        }
         let age = Self.toastSeconds - toastRemaining
         let alpha = min(1, min(age * 8 + 0.2, toastRemaining * 3))
         toast.alpha = alpha

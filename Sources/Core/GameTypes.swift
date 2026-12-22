@@ -36,17 +36,20 @@ final class Fighter {
     /// Units hold this spot when nothing is in reach. Enemies use it as their lane offset.
     let homeSlot: Int
     let laneOffset: Double
+    /// Which look this fighter wears. Purely visual.
+    var skinTier: Int
     var position: Vec2
     var velocity: Vec2 = .zero
     var hp: Double
     var attackCooldown: Double = 0
 
-    init(id: Int, kind: FighterKind, stats: FighterStats, homeSlot: Int, laneOffset: Double, position: Vec2) {
+    init(id: Int, kind: FighterKind, stats: FighterStats, homeSlot: Int, laneOffset: Double, skinTier: Int, position: Vec2) {
         self.id = id
         self.kind = kind
         self.stats = stats
         self.homeSlot = homeSlot
         self.laneOffset = laneOffset
+        self.skinTier = skinTier
         self.position = position
         self.hp = stats.maxHP
     }
@@ -84,9 +87,15 @@ enum GameEvent {
     case fighterDied(id: Int, kind: FighterKind, position: Vec2)
     case castleShot
     case castleHit(position: Vec2)
+    case shieldBlocked(position: Vec2)
     case castleHealed
     case castleUpgraded
     case waveStarted(Int)
+    case fieldExpanded(carryCap: Int)
+    case skinsUpgraded(tier: Int)
+    case gemsEarned(Int)
+    case lastStandReached
+    case boostArrived
     case peakReached
     case bestBeaten
     case runEnded

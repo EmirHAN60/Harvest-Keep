@@ -27,7 +27,16 @@ enum Theme {
     static let stone = UIColor(hex: 0xC9CED8)
     static let roof = UIColor(hex: 0x4A6FD8)
     static let door = UIColor(hex: 0x6B4630)
-    static let flags: [UIColor] = [0xFFFFFF, 0x7EE081, 0x5CC8FF, 0xB98CFF, 0xFF9F43, 0xFFD23F].map { UIColor(hex: $0) }
+    static let rock = UIColor(hex: 0x9AA3B2)
+    static let water = UIColor(hex: 0x4FB3E8)
+    static let flowers: [UIColor] = [0xFFFFFF, 0xFFD23F, 0xFF8FA3, 0xB98CFF].map { UIColor(hex: $0) }
+
+    // Castle, one entry per upgrade level
+    static let castleWalls: [UIColor] = [0xB07B4F, 0xB9BFCA, 0xC9CED8, 0xD3D3DE, 0xE9E3D6, 0xF4EEDF].map { UIColor(hex: $0) }
+    static let castleRoofs: [UIColor] = [0xD9A441, 0x5C84C9, 0x4A6FD8, 0xC2483F, 0x7A4FC9, 0xF0B429].map { UIColor(hex: $0) }
+    static let flags: [UIColor] = [0xFFFFFF, 0x7EE081, 0x5CC8FF, 0xFF9F43, 0xB98CFF, 0xFFD23F].map { UIColor(hex: $0) }
+    static let windowDark = UIColor(hex: 0x3A3F55)
+    static let windowLit = UIColor(hex: 0xFFE28A)
 
     // Characters
     static let skin = UIColor(hex: 0xF3C39A)
@@ -47,6 +56,25 @@ enum Theme {
     static let danger = UIColor(hex: 0xF25F5C)
     static let guide = UIColor(hex: 0x33B5FF)
     static let shadow = UIColor(hex: 0x000000, alpha: 0.22)
+    static let gem = UIColor(hex: 0x36D6C3)
+    static let gemLight = UIColor(hex: 0xA8FFF1)
+    static let gemDark = UIColor(hex: 0x178F8A)
+
+    // Light over the whole world. The tint changes with every skin tier.
+    static let ambience: [UIColor] = [
+        UIColor(hex: 0xFFF1C9, alpha: 0.04), UIColor(hex: 0xFFB35C, alpha: 0.13), UIColor(hex: 0xFF6F61, alpha: 0.14),
+        UIColor(hex: 0x4F7BFF, alpha: 0.17), UIColor(hex: 0x7A3FFF, alpha: 0.18)
+    ]
+
+    static func color(of skill: SkillKind) -> UIColor {
+        switch skill {
+        case .frost: return UIColor(hex: 0x5CC8FF)
+        case .meteor: return UIColor(hex: 0xFF7A3D)
+        case .rage: return UIColor(hex: 0xF25F5C)
+        case .goldRush: return coin
+        case .shield: return UIColor(hex: 0xB98CFF)
+        }
+    }
 }
 
 extension UIColor {
@@ -57,6 +85,14 @@ extension UIColor {
             blue: CGFloat(hex & 0xFF) / 255,
             alpha: alpha
         )
+    }
+
+    /// Moves the color around the color wheel. 1 is a full turn.
+    func hueShifted(_ amount: CGFloat) -> UIColor {
+        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+        guard getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha) else { return self }
+        let turned = (hue + amount).truncatingRemainder(dividingBy: 1)
+        return UIColor(hue: turned, saturation: saturation, brightness: brightness, alpha: alpha)
     }
 
     /// Multiplies brightness: below 1 darkens, above 1 lightens.

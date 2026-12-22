@@ -12,10 +12,11 @@ extension GameSimulation {
 
     func spawnUnit(_ kind: UnitKind) {
         let taken = Set(units.map(\.homeSlot))
-        let slot = (0..<config.army.capacity).first { !taken.contains($0) } ?? 0
+        // Gem reinforcements may exceed the army limit, so look past it for a free spot.
+        let slot = (0...units.count).first { !taken.contains($0) } ?? 0
         let gate = config.castle.position + laneOut * (config.castle.radius + 0.3)
         units.append(Fighter(id: nextID(), kind: .unit(kind), stats: config.unit(kind).stats,
-                             homeSlot: slot, laneOffset: 0, position: gate))
+                             homeSlot: slot, laneOffset: 0, skinTier: skinTier, position: gate))
         emit(.unitSpawned(position: gate))
     }
 
@@ -31,7 +32,7 @@ extension GameSimulation {
         stats.maxHP *= curve.hpMultiplier(level: level)
         stats.damage *= curve.damageMultiplier(level: level)
         let offset = Double.random(in: -config.lane.halfWidth...config.lane.halfWidth)
-        enemies.append(Fighter(id: nextID(), kind: .enemy(kind), stats: stats, homeSlot: 0, laneOffset: offset,
+        enemies.append(Fighter(id: nextID(), kind: .enemy(kind), stats: stats, homeSlot: 0, laneOffset: offset, skinTier: skinTier,
                                position: config.lane.spawnPoint + laneSide * offset))
     }
 
@@ -49,7 +50,9 @@ extension GameSimulation {
 
     func updateCombat(_ dt: Double) {
         for unit in units { updateUnit(unit, dt) }
-        for enemy in enemies where enemy.isAlive { updateEnemy(enemy, dt) }
+        for enemy in enemies where enemy.isAlive {
+            if isActive(.frost) { enemy.velocity = .zero } else { updateEnemy(enemy, dt) }
+        }
         updateCastleTower(dt)
         updateProjectiles(dt)
         removeDead()
@@ -58,7 +61,7 @@ extension GameSimulation {
     }
 
     private func updateUnit(_ unit: Fighter, _ dt: Double) {
-        unit.attackCooldown = max(0, unit.attackCooldown - dt)
+        unit.attackCooldown = max(0, unit.attackCooldown - dt * alliedAttackSpeed)
         let threats = enemies.filter {
             $0.isAlive && $0.position.distance(to: config.castle.position) <= config.army.guardRadius
         }
@@ -95,15 +98,20 @@ extension GameSimulation {
             enemy.velocity = .zero
             guard enemy.attackCooldown == 0 else { return }
             enemy.attackCooldown = enemy.stats.attackInterval
-            castleHP -= enemy.stats.damage
-            emit(.castleHit(position: castle.position + (enemy.position - castle.position).normalized * castle.radius))
+            let impact = castle.position + (enemy.position - castle.position).normalized * castle.radius
+            if isActive(.shield) {
+                emit(.shieldBlocked(position: impact))
+            } else {
+                castleHP -= enemy.stats.damage
+                emit(.castleHit(position: impact))
+            }
         } else {
             walk(enemy, to: castle.position + laneSide * (enemy.laneOffset * 0.6), stopAt: 0.1, dt)
         }
     }
 
     private func updateCastleTower(_ dt: Double) {
-        castleCooldown = max(0, castleCooldown - dt)
+        castleCooldown = max(0, castleCooldown - dt * alliedAttackSpeed)
         let castle = config.castle
         guard castleCooldown == 0,
               let target = nearest(to: castle.position, in: enemies.filter(\.isAlive)),
@@ -146,7 +154,7 @@ extension GameSimulation {
         projectiles = inFlight
     }
 
-    private func hurt(_ target: Fighter, by damage: Double) {
+    func hurt(_ target: Fighter, by damage: Double) {
         guard target.isAlive else { return }
         target.hp -= damage
         emit(.fighterHit(id: target.id, position: target.position))
@@ -155,8 +163,9 @@ extension GameSimulation {
         if case .enemy(let kind) = target.kind {
             let reward = config.enemy(kind)
             killScore += reward.score
-            coins += reward.bounty
-            emit(.coinsEarned(amount: reward.bounty, position: target.position))
+            let earned = reward.bounty * coinMultiplier
+            coins += earned
+            emit(.coinsEarned(amount: earned, position: target.position))
         }
     }
 
