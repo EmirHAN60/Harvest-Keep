@@ -57,6 +57,9 @@ struct CastleConfig {
     /// Where soldiers come out and enemies gather, next to `position`.
     var gate: Vec2 { position + Vec2(radius + 0.3, 0) }
     var radius = 1.5
+    /// The ground that the castle hides from the camera: half its width, and how far it reaches back.
+    var hiddenWidth = 2.9
+    var hiddenDepth = 6.5
     var maxHP = 2000.0
     var damage = 9.0
     var attackInterval = 0.9
@@ -123,8 +126,6 @@ struct ArmyConfig {
     var attackAdvance = 3.0
     var criticalChance = 0.12
     var criticalMultiplier = 2.0
-    var slotsPerRow = 4
-    var slotSpacing = 1.0
 }
 
 /// One road that enemies take towards the castle.
@@ -136,6 +137,11 @@ struct Road {
     var villageLevel = 0
     /// Moves the defenders of this road closer to its end (negative) or further out.
     var rallyShift = 0.0
+    /// How the defenders of this road line up. `sideShift` moves the whole formation across the road.
+    var slotsPerRow = 4
+    var slotSpacing = 1.0
+    var rowSpacing = 0.35
+    var sideShift = 0.0
 
     /// Unit vector from the end of the road towards the enemy spawn.
     var outward: Vec2 { (spawnPoint - endPoint).normalized }
@@ -167,7 +173,8 @@ struct LaneConfig {
     /// The first one is the main road. Sort by `villageLevel`.
     var roads = [
         Road(spawnPoint: Vec2(-0.2, -2.4), endPoint: Vec2(9.7, 7.5), halfWidth: 1.5),
-        Road(spawnPoint: Vec2(-3.6, 3.0), endPoint: Vec2(5.2, 11.8), halfWidth: 0.8, villageLevel: 2),
+        Road(spawnPoint: Vec2(-3.6, 3.0), endPoint: Vec2(5.2, 11.8), halfWidth: 0.8, villageLevel: 2,
+             slotsPerRow: 2, slotSpacing: 0.85, rowSpacing: 0.6, sideShift: -0.4),
         Road(spawnPoint: Vec2(17, -5), endPoint: Vec2(10.4, 6.6), halfWidth: 0.8, villageLevel: 3, rallyShift: -1.6)
     ]
     /// Enemies this far past the end of their road turn towards the castle gate.
@@ -252,7 +259,7 @@ struct DifficultyConfig {
     var startSpawnInterval = 2.5
     var peakSpawnInterval = 0.55
     /// Enemy health and damage at `secondsToPeak`, compared with the start.
-    var peakHPMultiplier = 8.0
+    var peakHPMultiplier = 7.2
     var peakDamageMultiplier = 4.0
     /// Above 1 keeps early enemies weak and makes late ones much stronger.
     var strengthExponent = 1.8

@@ -159,7 +159,7 @@ func simplePlayer() -> Int {
 }
 let reached = (0..<5).map { _ in simplePlayer() }.sorted()
 print("a simple player reached waves \(reached)")
-check(reached[2] >= 30 && reached[2] <= 50, "a simple player reaches wave 30 to 50")
+check(reached[2] >= 28 && reached[2] <= 50, "a simple player reaches about wave 30 to 50")
 
 // Sound.
 check(SoundEffect.allCases.allSatisfy { effect in

@@ -4,6 +4,7 @@ set -euo pipefail
 app="$1"
 out="$2"
 bundle=com.example.harvestkeep
+failed=0
 mkdir -p "$out"
 
 device=$(xcrun simctl list devices available -j | python3 -c '
@@ -25,7 +26,27 @@ check_running() {
   # Read the whole list first: `grep -q` on a live pipe kills launchctl and looks like a crash.
   local running
   running=$(xcrun simctl spawn "$device" launchctl list)
-  grep -q "$bundle" <<< "$running" || { echo "::error::The game crashed ($1)"; exit 1; }
+  grep -q "$bundle" <<< "$running" || { echo "::error::The game crashed ($1)"; failed=1; show_crash; }
+}
+# Prints the reason and the crashed thread of the newest crash report.
+show_crash() {
+  sleep 10
+  local report
+  report=$(ls -t ~/Library/Logs/DiagnosticReports/HarvestKeep*.ips 2>/dev/null | head -1)
+  [ -n "$report" ] || { echo "No crash report found"; return 0; }
+  python3 - "$report" <<'PY' || true
+import json, sys
+_, body = open(sys.argv[1]).read().split("\n", 1)
+report = json.loads(body)
+images = report.get("usedImages", [])
+print("CRASH", report.get("exception"), report.get("termination"), report.get("asi"))
+def show(frames):
+    for frame in frames[:30]:
+        print("  ", images[frame["imageIndex"]].get("name"), frame.get("symbol"), frame.get("sourceFile", ""), frame.get("sourceLine", ""))
+show(report.get("lastExceptionBacktrace", []))
+print("CRASHED THREAD")
+show(report["threads"][report.get("faultingThread", 0)]["frames"])
+PY
 }
 show_logs() {
   xcrun simctl spawn "$device" log show --last 15m --info --style compact \
@@ -71,3 +92,6 @@ check_running "video"
 start -demoLoss -demoAds
 for second in 40 50 60; do sleep $((second == 40 ? 40 : 10)); shot "16-ad-${second}s"; done
 check_running "ads"
+
+# A crash doesn't stop the other pictures, but it still fails the run.
+exit "$failed"

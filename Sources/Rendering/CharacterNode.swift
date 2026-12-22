@@ -43,7 +43,7 @@ final class CharacterNode: SKNode {
         let isGlowingSkin = look.tier.art >= 1
         glow = Shape.soft(width: 74 * look.scale, height: 84 * look.scale, color: isGlowingSkin ? look.tier.trim : (team?.color ?? Theme.coin),
                           at: CGPoint(x: 0, y: 26 * look.scale))
-        glowStrength = isGlowingSkin ? 0.3 + CGFloat(look.tier.art) * 0.05 : 0.2
+        glowStrength = 0.12 + CGFloat(look.tier.art) * 0.015
         barFill = SKSpriteNode(color: team?.color ?? Theme.positive, size: CGSize(width: 26, height: 3))
         super.init()
 

@@ -128,13 +128,22 @@ extension GameSimulation {
             walk(unit, to: rallyPoint(for: unit), stopAt: 0.12, dt)
             return
         }
-        let isInRange = unit.position.distance(to: target.position) <= unit.stats.range + target.stats.radius
-        if isInRange {
+        let reach = visibleReach(of: unit, unit.stats.range + target.stats.radius)
+        if unit.position.distance(to: target.position) <= reach {
             unit.velocity = .zero
             attack(from: unit, target)
         } else {
             walk(unit, to: target.position, stopAt: 0.1, dt)
         }
+    }
+
+    /// Soldiers behind the castle can't be seen, so they walk on until they stand in the open or right next to their target.
+    private func visibleReach(of unit: Fighter, _ reach: Double) -> Double {
+        let castle = config.castle
+        let offset = unit.position - castle.position
+        let across = abs(offset.x - offset.y), behind = -(offset.x + offset.y)
+        let isHidden = across < castle.hiddenWidth && behind > 0 && behind < castle.hiddenDepth
+        return isHidden ? min(reach, 1) : reach
     }
 
     /// Healers walk to the nearest wounded friend and never fight.
@@ -144,7 +153,7 @@ extension GameSimulation {
             walk(healer, to: rallyPoint(for: healer), stopAt: 0.12, dt)
             return
         }
-        guard healer.position.distance(to: friend.position) <= healer.stats.range else {
+        guard healer.position.distance(to: friend.position) <= visibleReach(of: healer, healer.stats.range) else {
             walk(healer, to: friend.position, stopAt: 0.1, dt)
             return
         }
@@ -291,15 +300,14 @@ extension GameSimulation {
 
     func rallyPoint(for unit: Fighter) -> Vec2 {
         guard case .unit(let kind) = unit.kind else { return unit.position }
-        let army = config.army
         // Neighbouring slots guard different roads, so every open road has defenders.
         let road = config.lane.roads[unit.homeSlot % openRoads.count]
         let slot = unit.homeSlot / openRoads.count
-        let column = slot % army.slotsPerRow
-        let row = slot / army.slotsPerRow
-        let side = (Double(column) - Double(army.slotsPerRow - 1) / 2) * army.slotSpacing
-        let advance = stance == .attack ? army.attackAdvance : 0
-        let distance = config.unit(kind).rallyDistance + road.rallyShift + advance + Double(row) * 0.35
+        let column = slot % road.slotsPerRow
+        let row = slot / road.slotsPerRow
+        let side = road.sideShift + (Double(column) - Double(road.slotsPerRow - 1) / 2) * road.slotSpacing
+        let advance = stance == .attack ? config.army.attackAdvance : 0
+        let distance = config.unit(kind).rallyDistance + road.rallyShift + advance + Double(row) * road.rowSpacing
         return road.endPoint + road.outward * distance + road.sideways * side
     }
 
