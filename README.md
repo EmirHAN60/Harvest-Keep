@@ -1,8 +1,8 @@
 # Harvest Keep
 
-An offline, portrait, endless arcade game for iOS 17+. Harvest wheat, stack it on your back, sell it at the machine, and spend the coins on defenders and castle upgrades while enemy waves get harder and then stay at peak difficulty.
+A portrait, endless arcade game for iOS 17+. Harvest wheat, stack it on your back, sell it at the machine, and spend the coins on defenders and castle upgrades while enemy waves get harder and then stay at peak difficulty.
 
-Swift + SpriteKit. No third-party code, network, accounts, ads, analytics, save files, or art and audio assets.
+Swift + SpriteKit, StoreKit 2 for gem packs and Google AdMob for interstitial ads. There is no server, account or custom API: gems and the best score are saved on the device. All art is drawn in code. The whole game works offline; only ads and gem purchases need a connection.
 
 ## Run it (Xcode only, no XcodeGen)
 
@@ -14,7 +14,10 @@ You need a Mac with Xcode 16 or newer.
    ```
 2. Double-click `HarvestKeep.xcodeproj` in the cloned folder.
 3. At the top of the Xcode window, choose the **HarvestKeep** scheme and any iPhone simulator.
-4. Press **Cmd + R**.
+4. The first time, wait until Xcode has downloaded the Google Mobile Ads package (bottom left, or **File > Packages > Resolve Package Versions**). This needs an internet connection.
+5. Press **Cmd + R**.
+
+Started this way, the gem shop uses the prices in `Config/HarvestKeep.storekit`. Purchases are fake and free. Ads are Google's test ads.
 
 ### On a real iPhone
 
@@ -32,29 +35,88 @@ Haptics only work on a real iPhone.
 ## How to play
 
 - Drag anywhere to move. The hero cuts ripe wheat automatically.
-- The stack holds 20 bundles, then shows **MAX**.
+- The stack holds 20 bundles at first, then shows **MAX**. The field and the stack grow at waves 4, 7, 10 and 14, up to 50 bundles.
 - Stand in the dashed square to turn bundles into coins.
 - The bottom row buys Militia, Archers, Guardians, castle repairs and castle upgrades.
-- When the castle falls, tap once to replay. Everything resets. The best score lasts until the app is closed.
+- Every castle upgrade changes how the castle looks, from a timber fort to a marble castle with golden roofs.
+- Every 10 waves your people and the arriving enemies change their look. The change is only visual.
+- The five round buttons are skills. They cost gems: Frost nova, Meteor rain, Battle rage, Gold rush and Magic shield. The first use of each one shows an explanation.
+- When the castle drops to 25% health, the game pauses once per run and offers extra troops for gems.
+- You start with 150 gems and get 10 more every 5 waves. More are sold in the gem shop.
+- When the castle falls, tap once to replay. Coins, troops and upgrades reset. Gems and the best score stay.
+
+## Go live
+
+The project ships with Google's public test ad IDs and placeholder product IDs. Nobody earns money until you swap them. All of them are in one file, **`Config/Info.plist`**.
+
+### 1. Bundle ID and signing
+
+In the **HarvestKeep** target under **Signing & Capabilities**, choose your **Team** and change `com.example.harvestkeep` to your own bundle ID. Register the same ID when you create the app in [App Store Connect](https://appstoreconnect.apple.com).
+
+### 2. AdMob
+
+1. In [AdMob](https://admob.google.com), add an iOS app and create one **Interstitial** ad unit.
+2. In `Config/Info.plist`, replace these two values:
+
+| Key | Test value to replace | Looks like |
+| --- | --- | --- |
+| `GADApplicationIdentifier` | `ca-app-pub-3940256099942544~1458002511` | App ID, with a `~` |
+| `HarvestKeepMonetization > InterstitialAdUnitID` | `ca-app-pub-3940256099942544/4411468910` | Ad unit ID, with a `/` |
+
+3. In AdMob under **Privacy & messaging**, publish a European regulations message. The game asks for consent where it is required. Until such a message exists, players there may see no ads.
+4. Never tap your own live ads. Register your iPhone as a [test device](https://developers.google.com/admob/ios/test-ads) first.
+
+The app must always contain a valid `GADApplicationIdentifier`, or the ads SDK stops it at launch. To turn ads off, leave `InterstitialAdUnitID` empty.
+
+How often ads appear is set in `Sources/Core/AdPacing.swift`: only after pressing **Replay**, at most after every second run, with at least 3 minutes in between.
+
+### 3. Gem packs
+
+1. In App Store Connect, sign the **Paid Apps** agreement and add your bank and tax details. All sales go to that account.
+2. Under your app, open **In-App Purchases** and create five **Consumable** products:
+
+| Pack | Placeholder product ID | Gems | Suggested price |
+| --- | --- | --- | --- |
+| Handful | `com.example.harvestkeep.gems.handful` | 80 | $0.99 |
+| Pouch | `com.example.harvestkeep.gems.pouch` | 450 | $4.99 |
+| Chest | `com.example.harvestkeep.gems.chest` | 1,000 | $9.99 |
+| Vault | `com.example.harvestkeep.gems.vault` | 1,650 | $14.99 |
+| Treasury | `com.example.harvestkeep.gems.treasury` | 3,600 | $29.99 |
+
+3. Use your own product IDs, such as `com.yourname.harvestkeep.gems.handful`, and put the same IDs in `Config/Info.plist` under `HarvestKeepMonetization > GemPacks`.
+4. Put them in `Config/HarvestKeep.storekit` too, so testing in Xcode keeps working.
+5. Test with a **Sandbox** Apple Account on a real iPhone before release. For that, set **Product > Scheme > Edit Scheme > Run > Options > StoreKit Configuration** to **None**.
+
+Prices are set only in App Store Connect. The shop shows them in the player's currency and works out the bonus percentages by itself.
+
+### 4. Before you submit
+
+- Fill in **App Privacy** in App Store Connect. AdMob collects data, so follow [Google's list](https://developers.google.com/admob/ios/privacy/data-disclosure).
+- Add a privacy policy link. Apple requires one.
+- Submit the in-app purchases together with the first app version that uses them.
+
+Gems are saved on the device only. Deleting the app deletes them, and Apple can't restore consumable purchases.
 
 ## Project layout
 
 | Path | Contents |
 | --- | --- |
 | `Sources/App` | App entry, view hosting, `GameScene` (run lifecycle, touch, events) |
-| `Sources/Config` | `GameConfig` (all gameplay numbers) and `Theme` (colors, font) |
-| `Sources/Core` | Game rules with no SpriteKit dependency |
+| `Config` | `Info.plist` (AdMob and product IDs) and `HarvestKeep.storekit` (fake shop for Xcode) |
+| `Sources/Config` | `GameConfig` (all gameplay numbers and gem prices), `Theme` (colors, font), `MonetizationConfig` (reads `Info.plist`) |
+| `Sources/Core` | Game rules, saved profile and ad pacing, with no SpriteKit dependency |
+| `Sources/Services` | AdMob interstitials and the StoreKit 2 gem store |
 | `Sources/Rendering` | Isometric projection, procedural art, characters, particles, haptics |
 | `Sources/Input` | Virtual joystick |
-| `Sources/UI` | HUD, purchase buttons, pause and game over cards |
+| `Sources/UI` | HUD, purchase and skill buttons, and all cards, including the shop |
 | `Sources/Localization` | Typed access to every player-facing string |
 | `Resources` | `Localizable.xcstrings` |
 
 ## Make a new game from it
 
-1. Balance: edit `Sources/Config/GameConfig.swift`. The hero's `carryCap`, unit and enemy stats, costs, and `DifficultyConfig` (`secondsToPeak` and the `peak...` values) are all there.
+1. Balance: edit `Sources/Config/GameConfig.swift`. Field and stack growth (`FieldConfig.stages`), unit and enemy stats, costs, skills, last stand offers, free gems, and `DifficultyConfig` (`secondsToPeak` and the `peak...` values) are all there.
 2. Colors: edit `Sources/Config/Theme.swift`.
-3. Shapes: replace function bodies in `SpriteFactory.swift` (props) and `CharacterLook.swift` (characters).
+3. Shapes: replace function bodies in `SpriteFactory.swift` (props), `CastleArt.swift` (castle levels) and `CharacterLook.swift` (characters). `SkinTier.swift` holds the colors and extras of each 10-wave look.
 4. Words: edit `Resources/Localizable.xcstrings` in Xcode.
 5. Name: change **Display Name** and **Bundle Identifier** in the target settings.
 
@@ -65,6 +127,10 @@ Add new Swift files from inside Xcode so they join the target.
 iOS picks the language from the device settings. Included: English (fallback), Turkish, German, Spanish, French, Brazilian Portuguese and Japanese. To add one, open `Localizable.xcstrings` and press **+**.
 
 To test one, choose **Product > Scheme > Edit Scheme > Run > Options > App Language**.
+
+## Automated build
+
+`.github/workflows/ios-screenshots.yml` checks the game rules, builds the app and takes simulator screenshots on GitHub's Macs after every push. `DemoPilot.swift` plays the game for it and is left out of Release builds.
 
 ## Optional: XcodeGen
 
