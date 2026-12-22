@@ -769,6 +769,54 @@
         }
       }
     },
+    "hud.helper" : {
+      "comment" : "A second farmer arrives in wave 40 and works alone.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein zweiter Bauer hilft dir!"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A second farmer joins you!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Un segundo granjero se une a ti!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un second fermier vous rejoint !"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二人目の農夫が加わった！"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um segundo fazendeiro chegou!"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İkinci çiftçi sana katıldı!"
+          }
+        }
+      }
+    },
     "hud.newSkins" : {
       "comment" : "Shown when allies and enemies change their look.",
       "extractionState" : "manual",

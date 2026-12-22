@@ -18,8 +18,10 @@ extension GameSimulation {
         return cell % config.field.gridSize < size && cell / config.field.gridSize < size
     }
 
-    var isHeroInDropZone: Bool {
-        let offset = heroPosition - config.station.dropZoneCenter
+    var isHeroInDropZone: Bool { isInDropZone(heroPosition) }
+
+    func isInDropZone(_ point: Vec2) -> Bool {
+        let offset = point - config.station.dropZoneCenter
         let half = config.station.dropZoneHalfSize
         return abs(offset.x) <= half && abs(offset.y) <= half
     }
@@ -35,7 +37,12 @@ extension GameSimulation {
     func updateHero(_ dt: Double, move: Vec2) {
         let strength = min(move.length, 1)
         heroVelocity = move.normalized * (strength * config.hero.moveSpeed)
-        var next = heroPosition + heroVelocity * dt
+        heroPosition = farmerPosition(after: heroPosition + heroVelocity * dt)
+    }
+
+    /// Keeps a farmer inside the yard and out of buildings.
+    func farmerPosition(after step: Vec2) -> Vec2 {
+        var next = step
         next.x = next.x.clamped(to: config.walkableMin.x...walkableMax.x)
         next.y = next.y.clamped(to: config.walkableMin.y...walkableMax.y)
         next = pushedOut(next, of: config.castle.position, radius: config.castle.radius + config.hero.radius)
@@ -43,7 +50,7 @@ extension GameSimulation {
         for tower in towers {
             next = pushedOut(next, of: tower.position, radius: config.towers.radius + config.hero.radius)
         }
-        heroPosition = next
+        return next
     }
 
     func updateField(_ dt: Double) {
@@ -53,7 +60,7 @@ extension GameSimulation {
         swingCooldown = max(0, swingCooldown - dt)
         guard swingCooldown == 0, !isStackFull else { return }
 
-        let reach = ripeCellsInReach()
+        let reach = ripeCells(near: heroPosition)
         guard !reach.isEmpty else { return }
         swingCooldown = config.hero.swingInterval / (farmerSpeed * (feverRemaining > 0 ? config.loot.feverHarvestSpeed : 1))
         for cell in reach.prefix(config.hero.cellsPerSwing) where !isStackFull {
@@ -126,11 +133,11 @@ extension GameSimulation {
     }
 
     /// Ripe cells within the sickle's reach, nearest first.
-    private func ripeCellsInReach() -> [Int] {
+    func ripeCells(near point: Vec2) -> [Int] {
         let field = config.field
         let size = field.stages[fieldStage].size
         let radius = config.hero.harvestRadius
-        let local = heroPosition - field.origin
+        let local = point - field.origin
         let firstColumn = max(0, Int(((local.x - radius) / field.cellSize).rounded(.down)))
         let lastColumn = min(size - 1, Int(((local.x + radius) / field.cellSize).rounded(.down)))
         let firstRow = max(0, Int(((local.y - radius) / field.cellSize).rounded(.down)))
@@ -142,7 +149,7 @@ extension GameSimulation {
             for column in firstColumn...lastColumn {
                 let cell = row * field.gridSize + column
                 guard cellGrowth[cell] == 0 else { continue }
-                let distance = cellCenter(cell).distance(to: heroPosition)
+                let distance = cellCenter(cell).distance(to: point)
                 if distance <= radius { found.append((cell, distance)) }
             }
         }

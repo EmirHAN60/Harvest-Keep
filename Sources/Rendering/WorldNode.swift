@@ -32,6 +32,9 @@ final class WorldNode: SKNode {
     private var hero: CharacterNode
     private var meteors: [FallingMeteor] = []
     private let stack: StackNode
+    /// The second farmer and the pile on their back.
+    private var helper: CharacterNode?
+    private let helperStack: StackNode
     private let slash: SKSpriteNode
     private let guide: SKSpriteNode
     /// Ring and pointer around the soldier the player steers.
@@ -64,6 +67,7 @@ final class WorldNode: SKNode {
         dome = baker.sprite("dome", draw: SpriteFactory.dome)
         hero = CharacterNode(look: .hero(tier: simulation.skinTier), baker: baker)
         stack = StackNode(baker: baker)
+        helperStack = StackNode(baker: baker)
         slash = baker.sprite("slash", draw: SpriteFactory.slash)
         guide = baker.sprite("guide", draw: SpriteFactory.guideArrow)
         selection = SpriteFactory.selection()
@@ -83,6 +87,8 @@ final class WorldNode: SKNode {
         addChild(dome)
         addChild(hero)
         addChild(stack)
+        addChild(helperStack)
+        if simulation.helper != nil { showHelper() }
         slash.isHidden = true
         addChild(slash)
         guide.zPosition = 900
@@ -96,7 +102,7 @@ final class WorldNode: SKNode {
     /// Bakes the look of the next ten waves long before it appears.
     private func prepareNextSkins() {
         let tier = simulation.skinTier + 1, ally = SkinTier(index: tier, side: .ally)
-        var looks: [CharacterLook] = [.hero(tier: tier)]
+        var looks: [CharacterLook] = [.hero(tier: tier), .helper(tier: tier)]
         for kind in UnitKind.allCases { looks.append(.unit(kind, tier: tier)) }
         for kind in EnemyKind.allCases { looks.append(.enemy(kind, tier: tier)) }
         var pictures: [Picture] = [TowerArt.basePicture(tier: ally), TowerArt.frontPicture(tier: ally)]
@@ -139,6 +145,7 @@ final class WorldNode: SKNode {
         station.update(dt, queue: simulation.stationQueue, isHeroInside: simulation.isHeroInDropZone)
         village.update(dt, isRaging: simulation.isActive(.rage))
         updateHero(dt)
+        updateHelper(dt)
         updateFighters(dt)
         updateArrows()
         updateLooseCoins()
@@ -159,6 +166,7 @@ final class WorldNode: SKNode {
     private func updateCovers(_ dt: CGFloat) {
         var spots = simulation.units.map(\.position) + simulation.enemies.map(\.position)
         spots.append(simulation.heroPosition)
+        if let worker = simulation.helper { spots.append(worker.position) }
         let hidden = spots.map { Cover.Spot(point: IsoProjection.point($0), depth: IsoProjection.depth($0)) }
         for cover in village.covers { cover.update(dt, height: TowerNode.height, spots: hidden) }
         for (cover, height) in ground.covers { cover.update(dt, height: height, spots: hidden) }
@@ -284,6 +292,7 @@ final class WorldNode: SKNode {
         hero.pop()
         addChild(hero)
         sparkle(at: simulation.heroPosition)
+        if simulation.helper != nil { showHelper() }
         for unit in simulation.units { sparkle(at: unit.position) }
         village.upgradeTowers(skinTier: simulation.skinTier)
         prepareNextSkins()
@@ -375,6 +384,34 @@ final class WorldNode: SKNode {
             dustTimer = 0.09
             effects.dust(at: point, depth: depth - 1)
         }
+    }
+
+    /// Brings the second farmer in, or dresses them in the current look.
+    func showHelper() {
+        helper?.removeFromParent()
+        let node = CharacterNode(look: .helper(tier: simulation.skinTier), baker: baker)
+        node.pop()
+        addChild(node)
+        helper = node
+        if let worker = simulation.helper { sparkle(at: worker.position) }
+    }
+
+    func showHelperCut(at ground: Vec2) {
+        showCropCut(at: ground)
+        helper?.swing()
+    }
+
+    private func updateHelper(_ dt: CGFloat) {
+        guard let helper, let worker = simulation.helper else { return }
+        let point = IsoProjection.point(worker.position), depth = IsoProjection.depth(worker.position)
+        helper.position = point
+        helper.zPosition = depth
+        helper.setGlow(simulation.rain)
+        helper.animate(dt, velocity: worker.velocity)
+        helperStack.position = CGPoint(x: point.x - helper.facing * 15, y: point.y + 14)
+        helperStack.zPosition = depth - 0.2
+        // No MAX sign: that one is for the player.
+        helperStack.update(dt, count: worker.carried, isFull: false, velocity: worker.velocity, facing: helper.facing)
     }
 
     private func updateFighters(_ dt: CGFloat) {

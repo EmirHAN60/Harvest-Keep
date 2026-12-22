@@ -26,7 +26,6 @@ final class GroundNode: SKNode {
         super.init()
         drawLand()
         roads = config.lane.roads.enumerated().map { drawRoad($1, isMain: $0 == 0) }
-        addPavedRoad()
         addTexture()
         placePuddles()
         placeScenery()
@@ -134,61 +133,6 @@ final class GroundNode: SKNode {
         node.zPosition = isMain ? -997 : -999
         addChild(node)
         return node
-    }
-
-    /// A clean paved road from the end of the main road to the castle gate, along the way the enemies walk.
-    /// Its curb and slabs follow one curve, so nothing looks scattered.
-    private func addPavedRoad() {
-        let main = config.lane.main, gate = config.castle.gate
-        let curve = [main.endPoint + main.outward * 1.8, main.endPoint - main.outward * 1.9, gate + Vec2(2.1, 0), gate - Vec2(0.35, 0)]
-        func center(_ t: Double) -> Vec2 {
-            let u = 1 - t
-            let start = curve[0] * (u * u * u) + curve[1] * (3 * t * u * u)
-            return start + curve[2] * (3 * t * t * u) + curve[3] * (t * t * t)
-        }
-        let steps = 40
-        func direction(_ t: Double) -> Vec2 { (center(min(1, t + 0.01)) - center(max(0, t - 0.01))).normalized }
-        let rows: [(center: Vec2, across: Vec2, turn: Double, inner: Double)] = (0...steps).map { index in
-            let t = Double(index) / Double(steps), along = direction(t)
-            // The road narrows a little towards the gate.
-            let half = 0.95 - 0.35 * t
-            // The inside of the bend is narrower where it is tight, so the slabs never run into each other.
-            let before = direction(max(0, t - 0.02)), after = direction(min(1, t + 0.02))
-            let turn = before.x * after.y - before.y * after.x
-            let radius = (center(min(1, t + 0.02)) - center(max(0, t - 0.02))).length / max(abs(turn), 0.0001)
-            return (center(t), Vec2(-along.y, along.x) * half, turn, min(1, max(0.3, radius - 0.12) / (1.3 * half)))
-        }
-        func spot(_ row: Int, _ side: Double) -> CGPoint {
-            let place = rows[row]
-            return IsoProjection.point(place.center + place.across * (side * place.turn > 0 ? side * place.inner : side))
-        }
-        func ribbon(_ side: Double, drop: CGFloat = 0, _ color: UIColor) -> SKNode {
-            let edge = (0...steps).map { spot($0, -side) } + (0...steps).reversed().map { spot($0, side) }
-            return Shape.polygon(edge.map { CGPoint(x: $0.x, y: $0.y - drop) }, fill: color)
-        }
-
-        // Large slabs in two even rows, and a curb of cut stones on both sides.
-        var joints: [(CGPoint, CGPoint)] = [], curbs: [(CGPoint, CGPoint)] = []
-        for row in stride(from: 2, to: steps, by: 4) {
-            joints.append((spot(row, -0.93), spot(row, 0)))
-            joints.append((spot(row + 2, 0), spot(row + 2, 0.93)))
-        }
-        for row in stride(from: 0, to: steps, by: 2) {
-            for side in [-1.06, 1.06] { curbs.append((spot(row, side * 0.965), spot(row, side * 1.035))) }
-        }
-        let road = Shape.group([
-            ribbon(1.3, drop: 3, Theme.laneEdge.shaded(0.8).withAlphaComponent(0.55)),
-            ribbon(1.16, drop: 2.5, Theme.curb.shaded(0.62)),
-            ribbon(1.16, Theme.curb),
-            ribbon(0.96, Theme.paving.shaded(0.72)),
-            ribbon(0.93, Theme.paving),
-            Shape.line((0...steps).map { spot($0, 0) }, color: Theme.outline.withAlphaComponent(0.28), width: 1.4),
-            Shape.lines(joints, color: Theme.outline.withAlphaComponent(0.28), width: 1.4),
-            Shape.lines(curbs, color: Theme.outline.withAlphaComponent(0.3), width: 1.2)
-        ])
-        // Above the yard, below everything that stands on the ground.
-        road.zPosition = -960
-        addChild(road)
     }
 
     /// Fine specks over grass, soil and roads.

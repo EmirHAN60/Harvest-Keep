@@ -13,8 +13,6 @@ enum Theme {
     static let soil = UIColor(hex: 0x5E4331)
     static let furrow = UIColor(hex: 0x4C3526)
     static let fence = UIColor(hex: 0x85603F)
-    static let paving = UIColor(hex: 0xA7A299)
-    static let curb = UIColor(hex: 0x7E7A72)
 
     // Props
     static let cropRipe = UIColor(hex: 0xCE9B35)
@@ -40,7 +38,7 @@ enum Theme {
     static let windowDark = UIColor(hex: 0x3A3F55)
     static let windowLit = UIColor(hex: 0xFFE28A)
 
-    /// The thin line around characters and buildings, and the joints between stones.
+    /// The thin line around characters and buildings.
     static let outline = UIColor(hex: 0x1E1B22)
 
     // Characters

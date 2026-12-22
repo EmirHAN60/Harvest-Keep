@@ -14,6 +14,7 @@ enum L10n {
     static var score: String { String(localized: "over.score", defaultValue: "Score") }
     static var replay: String { String(localized: "over.replay", defaultValue: "Replay") }
 
+    static var helperArrived: String { String(localized: "hud.helper", defaultValue: "A second farmer joins you!") }
     static var newSkins: String { String(localized: "hud.newSkins", defaultValue: "New armor and towers!") }
     static var back: String { String(localized: "card.back", defaultValue: "Back") }
     static var privacy: String { String(localized: "pause.privacy", defaultValue: "Privacy choices") }

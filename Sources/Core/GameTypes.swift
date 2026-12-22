@@ -90,6 +90,18 @@ struct Tower {
     var cooldown = 0.0
 }
 
+/// A farmer who harvests and delivers without the player.
+struct Helper {
+    var position: Vec2
+    var velocity = Vec2.zero
+    var carried = 0
+    var looseCrops = 0
+    var swingCooldown = 0.0
+    var dropCooldown = 0.0
+    /// On the way to the machine, or unloading there.
+    var isDelivering = false
+}
+
 /// A coin that a fallen enemy left on the ground.
 struct LooseCoin {
     let id: Int
@@ -104,6 +116,8 @@ enum GameEvent {
     case cropCut(cell: Int, position: Vec2)
     case bundleGained
     case stackFilled
+    case helperArrived
+    case helperCut(position: Vec2)
     case bundleDelivered
     case coinsEarned(amount: Int, position: Vec2)
     case unitSpawned(position: Vec2)

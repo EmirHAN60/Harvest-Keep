@@ -194,6 +194,14 @@ struct ControlConfig {
     var farmerSpeed = 0.65
 }
 
+/// The second farmer, who works alone from a late wave until the end of the run.
+struct HelperConfig {
+    var firstWave = 40
+    /// Walking, harvesting and unloading speed compared with the player's farmer.
+    var speed = 0.65
+    var carryCap = 20
+}
+
 /// The village grows with every bundle the player delivers.
 struct VillageConfig {
     /// Delivered bundles needed for level 1, 2 and so on.
@@ -401,6 +409,7 @@ struct GameConfig {
     var towers = TowerConfig()
     var boss = BossConfig()
     var control = ControlConfig()
+    var helper = HelperConfig()
     var loot = LootConfig()
     var weather = WeatherConfig()
     var difficulty = DifficultyConfig()

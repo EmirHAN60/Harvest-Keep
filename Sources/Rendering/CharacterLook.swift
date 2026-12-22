@@ -29,6 +29,12 @@ struct CharacterLook {
                       tier: SkinTier(index: tier, side: .ally))
     }
 
+    /// The second farmer: same tools, different clothes, so nobody mixes them up.
+    static func helper(tier: Int) -> CharacterLook {
+        CharacterLook(name: "helper", body: 0x8E4B3A, skin: Theme.skin, headgear: .strawHat, weapon: .sickle, scale: 1.05,
+                      tier: SkinTier(index: tier, side: .ally))
+    }
+
     static func unit(_ kind: UnitKind, tier: Int) -> CharacterLook {
         let skinTier = SkinTier(index: tier, side: .ally)
         switch kind {

@@ -29,6 +29,9 @@ final class GameSimulation {
     /// Seconds until each cell is ripe. Zero means ready to cut, infinity means not opened yet.
     var cellGrowth: [Double]
 
+    /// The second farmer, who works alone. Arrives in a late wave.
+    var helper: Helper?
+
     // Station
     var stationQueue = 0
     var dropCooldown = 0.0
@@ -93,6 +96,7 @@ final class GameSimulation {
         controlInput = controlledID == nil ? .zero : move
         updateHero(dt, move: controlledID == nil ? move : farmerMove())
         updateField(dt)
+        updateHelper(dt)
         updateStation(dt)
         updateVillage()
         updateLoot(dt)
@@ -133,6 +137,7 @@ final class GameSimulation {
                 trainSoldiers()
                 emit(.skinsUpgraded(tier: skinTier))
             }
+            if helper == nil, current >= config.helper.firstWave { hireHelper() }
             let milestone = config.gems.wavesPerMilestone
             if current > 1, (current - 1) % milestone == 0 { emit(.gemsEarned(config.gems.gemsPerMilestone)) }
         }

@@ -41,6 +41,7 @@
 		D3A0E1E677A69F53387247ABE1521E0F /* ActionButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1617FE2EA10C6B9EEB8514F8483483CD /* ActionButton.swift */; };
 		D8CD4E44D20327DF593CA71AA1BEF55B /* GameSimulation+Combat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C2BFC8504D3C8B7419B9BF5E82C829 /* GameSimulation+Combat.swift */; };
 		1E39147174A80E9F3A3469FDAE6EB02E /* GameSimulation+Control.swift in Sources */ = {isa = PBXBuildFile; fileRef = F63EE0695A2F9189D9034293B48F1CC8 /* GameSimulation+Control.swift */; };
+		1E391471C0F1000000000000000000A4 /* GameSimulation+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F63EE069C0F1000000000000000000B4 /* GameSimulation+Helper.swift */; };
 		DE9CD6F37EF0C4DE430BE2222E718C9C /* IconFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9A3EB2494786162D09B8D27B6D43C50 /* IconFactory.swift */; };
 		E16EA34C81DAB666023FE0DD2A44DF41 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C259FEFEC87A0272AE651B154B8632F8 /* Theme.swift */; };
 		E1FEFE850F7AE28FF55E925723F2549F /* SpriteFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210EA097788EEF790E293EB5E5DB2496 /* SpriteFactory.swift */; };
@@ -106,6 +107,7 @@
 		EDE5BFC205FF7F41F8B2F37823AF860B /* VirtualJoystick.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VirtualJoystick.swift; sourceTree = "<group>"; };
 		F1C2BFC8504D3C8B7419B9BF5E82C829 /* GameSimulation+Combat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "GameSimulation+Combat.swift"; sourceTree = "<group>"; };
 		F63EE0695A2F9189D9034293B48F1CC8 /* GameSimulation+Control.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "GameSimulation+Control.swift"; sourceTree = "<group>"; };
+		F63EE069C0F1000000000000000000B4 /* GameSimulation+Helper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "GameSimulation+Helper.swift"; sourceTree = "<group>"; };
 		F9007C9DAB94FA33A43386E2383A3287 /* GameTypes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameTypes.swift; sourceTree = "<group>"; };
 		FB7E5AA3240B47798C22107B616CAF82 /* GameSimulation+Harvest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "GameSimulation+Harvest.swift"; sourceTree = "<group>"; };
 		8C1CF9D25B6DFD4D9020CFBA91ED2443 /* MonetizationConfig.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MonetizationConfig.swift; sourceTree = "<group>"; };
@@ -194,6 +196,7 @@
 				C9BF8FD4F9212A3E1483AB4E2CE12B4F /* DifficultyCurve.swift */,
 				F1C2BFC8504D3C8B7419B9BF5E82C829 /* GameSimulation+Combat.swift */,
 				F63EE0695A2F9189D9034293B48F1CC8 /* GameSimulation+Control.swift */,
+				F63EE069C0F1000000000000000000B4 /* GameSimulation+Helper.swift */,
 				6FD50A3EEDB7492D7C4E346BDC76A525 /* GameSimulation+Economy.swift */,
 				FB7E5AA3240B47798C22107B616CAF82 /* GameSimulation+Harvest.swift */,
 				3F864E9B5228E62AA953E0D9091C5EA6 /* GameSimulation.swift */,
@@ -402,6 +405,7 @@
 				38185A2527F2333D14994968474313BF /* DifficultyCurve.swift in Sources */,
 				D8CD4E44D20327DF593CA71AA1BEF55B /* GameSimulation+Combat.swift in Sources */,
 				1E39147174A80E9F3A3469FDAE6EB02E /* GameSimulation+Control.swift in Sources */,
+				1E391471C0F1000000000000000000A4 /* GameSimulation+Helper.swift in Sources */,
 				77CE9C5E32D9F22CDF463E37E5D0A8A9 /* GameSimulation+Economy.swift in Sources */,
 				03988B6A7608B0F23E2F82F28C6558B3 /* GameSimulation+Harvest.swift in Sources */,
 				C1EA36B86267D0BB76D609E94B1A6AAC /* GameSimulation.swift in Sources */,

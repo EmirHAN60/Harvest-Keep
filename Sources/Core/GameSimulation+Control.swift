@@ -30,19 +30,22 @@ extension GameSimulation {
             guard !isHeroInDropZone else { return .zero }
             return (config.station.dropZoneCenter - heroPosition).normalized * farmerSpeed
         }
-        var nearestCell: Vec2?
-        var shortest = Double.infinity
-        for cell in cellGrowth.indices where cellGrowth[cell] == 0 {
-            let center = cellCenter(cell)
-            let distance = center.distance(to: heroPosition)
-            if distance < shortest { (nearestCell, shortest) = (center, distance) }
-        }
-        guard let nearestCell else {
+        guard let wheat = nearestRipeCell(to: heroPosition) else {
             // Nothing is ripe, so sells what is already cut.
             isFarmerDelivering = carried > 0
             return .zero
         }
-        return (nearestCell - heroPosition).normalized * farmerSpeed
+        return (wheat - heroPosition).normalized * farmerSpeed
+    }
+
+    func nearestRipeCell(to point: Vec2) -> Vec2? {
+        var nearest: Vec2?
+        var shortest = Double.infinity
+        for cell in cellGrowth.indices where cellGrowth[cell] == 0 {
+            let center = cellCenter(cell), distance = center.distance(to: point)
+            if distance < shortest { (nearest, shortest) = (center, distance) }
+        }
+        return nearest
     }
 
     /// Follows the joystick and strikes whatever is in reach, even while walking.

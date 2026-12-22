@@ -147,6 +147,16 @@ soldier.hp = 0
 hero.step(0.05, move: .zero)
 check(hero.controlledID == nil, "control returns when the soldier falls")
 
+// The second farmer.
+let estate = GameSimulation(config: sturdy, bestToBeat: 0)
+run(estate, seconds: waveSeconds * Double(sturdy.helper.firstWave - 1) - 1)
+check(estate.helper == nil, "the player's farmer is alone before wave \(sturdy.helper.firstWave)")
+run(estate, seconds: 2)
+check(estate.helper != nil, "wave \(sturdy.helper.firstWave) brings a second farmer")
+let deliveredAlone = estate.delivered
+run(estate, seconds: 60)
+check(estate.delivered > deliveredAlone + 20, "the second farmer cuts and delivers without the player")
+
 // Going on after a loss.
 let lost = GameSimulation(config: fragile, bestToBeat: 0)
 while !lost.isOver && lost.elapsed < 300 { lost.step(0.05, move: .zero) }

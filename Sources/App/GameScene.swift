@@ -481,6 +481,13 @@ final class GameScene: SKScene {
             case .stackFilled:
                 haptics.play(.success)
                 freeze(config.feel.hitstopLight)
+            case .helperArrived:
+                world.showHelper()
+                hud.showToast(L10n.helperArrived, color: Theme.positive)
+                sound.play(.grow)
+                haptics.play(.success)
+            case .helperCut(let position):
+                world.showHelperCut(at: position)
             case .bundleDelivered:
                 sound.play(.tap, spacing: 0.07)
                 haptics.play(.tick)
