@@ -121,9 +121,9 @@ for _ in 0..<1_200 {
     for case .towerShot in fort.drainEvents() { towerShots += 1 }
 }
 check(towerShots > 0, "archer towers shoot at enemies")
-let firstTowerDamage = fort.towerDamage
+let firstTowerDamage = fort.towerDamage, firstTowerInterval = fort.towerInterval
 while fort.wave < 11, !fort.isOver { fort.step(0.05, move: .zero) }
-check(fort.isOver || fort.towerDamage > firstTowerDamage, "towers get stronger with every new look")
+check(fort.isOver || (fort.towerDamage > firstTowerDamage && fort.towerInterval < firstTowerInterval), "towers get stronger with every new look")
 
 // Healers and alchemists.
 let camp = GameSimulation(config: sturdy, bestToBeat: 0)

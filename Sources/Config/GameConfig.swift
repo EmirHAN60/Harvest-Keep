@@ -225,6 +225,8 @@ struct TowerConfig {
     var shotHeight = 72.0
     /// Damage grows by this factor with every tier, so every 10 waves.
     var damagePerTier = 1.4
+    /// The fire rate grows by this factor with every tier.
+    var fireRatePerTier = 1.1
     /// The hero walks around this.
     var radius = 0.6
 }

@@ -221,6 +221,9 @@ extension GameSimulation {
     /// Damage of one tower arrow with the current look.
     var towerDamage: Double { config.towers.damage * pow(config.towers.damagePerTier, Double(skinTier)) }
 
+    /// Seconds between two arrows of one tower with the current look.
+    var towerInterval: Double { config.towers.attackInterval / pow(config.towers.fireRatePerTier, Double(skinTier)) }
+
     private func updateTowers(_ dt: Double) {
         let settings = config.towers
         for index in towers.indices {
@@ -229,7 +232,7 @@ extension GameSimulation {
             guard towers[index].cooldown == 0,
                   let target = nearest(to: position, in: enemies.filter(\.canBeHit)),
                   target.position.distance(to: position) <= settings.range else { continue }
-            towers[index].cooldown = settings.attackInterval
+            towers[index].cooldown = towerInterval
             launch(from: position, height: settings.shotHeight, at: target, damage: towerDamage, isCritical: false, speed: settings.projectileSpeed)
             emit(.towerShot(index: index))
         }
