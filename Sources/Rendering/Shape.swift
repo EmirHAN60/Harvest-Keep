@@ -77,7 +77,40 @@ enum Shape {
         shape.fillColor = fill
         shape.strokeColor = stroke
         shape.lineWidth = lineWidth
+        // One soft top-to-bottom gradient on every shape gives the whole game consistent lighting.
+        if fill != .clear { shape.fillTexture = lightRamp }
         return shape
+    }
+
+    /// Blurred contact shadow or glow.
+    static func soft(width: CGFloat, height: CGFloat, color: UIColor = .black, alpha: CGFloat = 0.34, at center: CGPoint = .zero) -> SKSpriteNode {
+        let sprite = SKSpriteNode(texture: softDisc, color: color, size: CGSize(width: width, height: height))
+        sprite.colorBlendFactor = 1
+        sprite.alpha = alpha
+        sprite.position = center
+        return sprite
+    }
+
+    /// White fading out towards the edge. Tint it with `color`.
+    private static let softDisc = gradientTexture(size: CGSize(width: 128, height: 128)) { context, gradientSpace in
+        let colors = [UIColor(white: 1, alpha: 1).cgColor, UIColor(white: 1, alpha: 0.75).cgColor, UIColor(white: 1, alpha: 0).cgColor]
+        guard let gradient = CGGradient(colorsSpace: gradientSpace, colors: colors as CFArray, locations: [0, 0.45, 1]) else { return }
+        let center = CGPoint(x: 64, y: 64)
+        context.drawRadialGradient(gradient, startCenter: center, startRadius: 0, endCenter: center, endRadius: 64, options: [])
+    }
+
+    private static let lightRamp = gradientTexture(size: CGSize(width: 8, height: 64)) { context, gradientSpace in
+        let colors = [UIColor(white: 1, alpha: 1).cgColor, UIColor(white: 0.97, alpha: 1).cgColor, UIColor(white: 0.8, alpha: 1).cgColor]
+        guard let gradient = CGGradient(colorsSpace: gradientSpace, colors: colors as CFArray, locations: [0, 0.4, 1]) else { return }
+        context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 64), options: [])
+    }
+
+    static func gradientTexture(size: CGSize, draw: (CGContext, CGColorSpace) -> Void) -> SKTexture {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { draw($0.cgContext, CGColorSpaceCreateDeviceRGB()) }
+        return SKTexture(image: image)
     }
 }
 

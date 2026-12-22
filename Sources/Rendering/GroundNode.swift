@@ -1,12 +1,33 @@
 import SpriteKit
 
-/// The static map: grass, enemy lane, yard, soil and scenery.
+/// The map: grass, enemy lane and scenery, plus the farm yard that grows with the field.
 @MainActor
 final class GroundNode: SKNode {
-    init(config: GameConfig, baker: TextureBaker) {
+    private let config: GameConfig
+    private let baker: TextureBaker
+    private let sails: SKSpriteNode
+    private var scenery: [(sprite: SKSpriteNode, ground: Vec2)] = []
+    private var yard: SKNode?
+    private var roads: [SKNode] = []
+    private var puddles: [SKNode] = []
+    private var openRoads: [Road] = []
+    private var yardEdge = Vec2.zero
+    private var time: CGFloat = 0
+    private var clouds: [SKSpriteNode] = []
+    private static let windmill = Vec2(1.4, 5.2)
+
+    init(simulation: GameSimulation, baker: TextureBaker) {
+        config = simulation.config
+        self.baker = baker
+        sails = baker.sprite("sails", draw: SpriteFactory.sails)
         super.init()
-        drawGround(config)
-        placeScenery(config, baker)
+        drawLand()
+        roads = config.lane.roads.enumerated().map { drawRoad($1, isMain: $0 == 0) }
+        placePuddles()
+        placeScenery()
+        placeClouds()
+        showYard(side: simulation.fieldSide)
+        showRoads(Array(simulation.openRoads))
     }
 
     @available(*, unavailable)
@@ -14,64 +35,243 @@ final class GroundNode: SKNode {
         fatalError("The ground is created in code")
     }
 
-    private func drawGround(_ config: GameConfig) {
-        var layers: [SKNode] = []
-        for patch in [Vec2(3, 10), Vec2(11, 2), Vec2(2, 16), Vec2(17, 5), Vec2(22, 12), Vec2(10, 23), Vec2(23, 20)] {
-            layers.append(Shape.ellipse(width: 190, height: 84, fill: Theme.grassPatch, at: IsoProjection.point(patch)))
+    func update(_ dt: CGFloat, rain: Double) {
+        time += dt
+        for (index, puddle) in puddles.enumerated() {
+            puddle.isHidden = rain <= 0
+            puddle.alpha = CGFloat(rain) * (0.75 + sin(time * 2.2 + CGFloat(index) * 1.7) * 0.25)
         }
-
-        let out = (config.lane.spawnPoint - config.castle.position).normalized
-        let side = Vec2(-out.y, out.x)
-        func lane(_ halfWidth: Double, _ color: UIColor) -> SKShapeNode {
-            let far = config.lane.spawnPoint + out * 14
-            let near = config.castle.position
-            return Shape.polygon([far + side * halfWidth, near + side * halfWidth, near - side * halfWidth, far - side * halfWidth]
-                .map { IsoProjection.point($0) }, fill: color)
+        sails.zRotation -= dt * 0.7
+        for cloud in clouds {
+            cloud.position.x += dt * 14
+            if cloud.position.x > 900 { cloud.position.x = -900 }
         }
-        layers.append(lane(config.lane.halfWidth + 0.75, Theme.laneEdge))
-        layers.append(lane(config.lane.halfWidth + 0.5, Theme.lane))
-
-        let yardMin = Vec2(config.castle.position.x - 1.8, config.castle.position.y - 1.8)
-        let yardMax = config.walkableMax + Vec2(0.3, 0.3)
-        layers.append(diamond(from: yardMin, to: yardMax, color: Theme.yard))
-
-        let field = config.field
-        let fieldEnd = field.origin + Vec2(field.width, field.depth)
-        layers.append(diamond(from: field.origin - Vec2(0.2, 0.2), to: fieldEnd + Vec2(0.2, 0.2), color: Theme.soil))
-        for row in stride(from: 0.5, to: field.depth, by: 1) {
-            let start = field.origin + Vec2(0.1, row)
-            let end = field.origin + Vec2(field.width - 0.1, row)
-            layers.append(Shape.line([IsoProjection.point(start), IsoProjection.point(end)], color: Theme.furrow, width: 5))
-        }
-
-        let ground = Shape.group(layers)
-        ground.zPosition = -1000
-        addChild(ground)
     }
 
-    private func placeScenery(_ config: GameConfig, _ baker: TextureBaker) {
-        let bushes: [(Vec2, CGFloat)] = [
-            (Vec2(1.5, 7.5), 1.1), (Vec2(4, 9.5), 0.8), (Vec2(8, 1.4), 1), (Vec2(10.8, 4.6), 0.85),
-            (Vec2(-1, 4.5), 0.9), (Vec2(4, -1.6), 1.1), (Vec2(5.4, 13.2), 1.1), (Vec2(14.5, 5), 1.15),
-            (Vec2(5.6, 17.5), 0.9), (Vec2(18, 5.4), 0.8), (Vec2(21, 9), 1.1), (Vec2(8, 21), 1),
-            (Vec2(-6, 0), 1), (Vec2(0.5, -6), 0.9)
-        ]
-        for (ground, size) in bushes {
-            add(baker.sprite("bush.\(size)") { SpriteFactory.bush(size) }, at: ground)
+    /// Redraws soil, yard and fence for a field with this side length, and clears trees out of the way.
+    func showYard(side: Double) {
+        yard?.removeFromParent()
+        let newYard = SKNode()
+        let edge = config.field.origin + Vec2(side + config.field.margin + 0.3, side + config.field.margin + 0.3)
+        let soil = drawSoil(side: side, edge: edge)
+        soil.zPosition = -990
+        newYard.addChild(soil)
+        addFence(to: newYard, edge: edge)
+        addChild(newYard)
+        yard = newYard
+
+        yardEdge = edge
+        clearScenery()
+    }
+
+    /// Shows the roads that are open now and clears trees off them.
+    func showRoads(_ open: [Road]) {
+        openRoads = open
+        for (index, road) in roads.enumerated() { road.isHidden = index >= open.count }
+        clearScenery()
+    }
+
+    private func clearScenery() {
+        for item in scenery {
+            let isInside = item.ground.x > yardMin.x && item.ground.y > yardMin.y
+                && item.ground.x < yardEdge.x + 1 && item.ground.y < yardEdge.y + 1
+            item.sprite.isHidden = isInside || openRoads.contains { $0.covers(item.ground, margin: 0.9) }
+        }
+    }
+
+    private var yardMin: Vec2 { config.walkableMin - Vec2(0.4, 0.4) }
+
+    // MARK: Land
+
+    private func drawLand() {
+        var layers: [SKNode] = []
+        for patch in [Vec2(3, 10), Vec2(11, 2), Vec2(2, 16), Vec2(17, 5), Vec2(22, 12), Vec2(10, 23), Vec2(23, 20), Vec2(28, 27), Vec2(4, 24), Vec2(-4, 6)] {
+            layers.append(Shape.soft(width: 300, height: 136, color: Theme.grassPatch, alpha: 0.9, at: IsoProjection.point(patch)))
+        }
+        for patch in [Vec2(6, 3), Vec2(1, 12), Vec2(20, 6), Vec2(6, 21), Vec2(27, 18), Vec2(16, 27)] {
+            layers.append(Shape.soft(width: 230, height: 100, color: Theme.grass.shaded(1.16), alpha: 0.8, at: IsoProjection.point(patch)))
         }
 
-        // Fence along the two near edges of the yard.
-        let edge = config.walkableMax + Vec2(0.3, 0.3)
-        for step in stride(from: 0.0, through: 12, by: 0.75) {
-            add(baker.sprite("post", draw: SpriteFactory.fencePost), at: Vec2(edge.x, edge.y - step))
-            add(baker.sprite("post", draw: SpriteFactory.fencePost), at: Vec2(edge.x - step, edge.y))
+        layers += drawPond(at: IsoProjection.point(Vec2(-0.6, 13.4)))
+        let land = Shape.group(layers)
+        land.zPosition = -1000
+        addChild(land)
+    }
+
+    private func drawRoad(_ road: Road, isMain: Bool) -> SKNode {
+        let half = road.halfWidth
+        func strip(from left: Double, to right: Double, color: UIColor) -> SKNode {
+            // Both ends run on: the near one under the yard, the far one off the screen.
+            let far = road.spawnPoint + road.outward * 24, near = road.endPoint - road.outward * 3
+            return Shape.polygon([far + road.sideways * left, near + road.sideways * left, near + road.sideways * right, far + road.sideways * right]
+                .map { IsoProjection.point($0) }, fill: color)
         }
-        for (start, end) in [(Vec2(edge.x, edge.y - 12), edge), (Vec2(edge.x - 12, edge.y), edge)] {
-            let rail = Shape.line([IsoProjection.point(start, height: 11), IsoProjection.point(end, height: 11)],
-                                  color: Theme.fence.shaded(0.85), width: 4)
-            // Rails sit just outside the walkable area, so nothing ever stands in front of them.
-            rail.zPosition = IsoProjection.depth(edge)
-            addChild(rail)
+        var layers = [
+            strip(from: -half - 0.9, to: half + 0.9, color: Theme.grassPatch.shaded(0.88)),
+            strip(from: -half - 0.75, to: half + 0.75, color: Theme.laneEdge),
+            strip(from: -half - 0.5, to: half + 0.5, color: Theme.lane)
+        ]
+        let rut = half * 0.53
+        for center in [-rut, rut] { layers.append(strip(from: center - 0.16, to: center + 0.16, color: Theme.laneEdge.withAlphaComponent(0.55))) }
+
+        // Pebbles, spread by a fixed pattern so every run looks the same.
+        for index in 0..<(isMain ? 46 : 28) {
+            let across = Double((index * 29) % 41) / 41 * (half * 2) - half
+            let spot = IsoProjection.point(road.endPoint + road.outward * (Double(index) * 0.42 + 1) + road.sideways * across)
+            let size = CGFloat(5 + (index * 7) % 6)
+            let color = index % 3 == 0 ? Theme.rock : Theme.laneEdge
+            layers.append(Shape.ellipse(width: size, height: size * 0.55, fill: color.withAlphaComponent(0.8), at: spot))
+        }
+        let node = Shape.group(layers)
+        // Side roads run into the main road from below.
+        node.zPosition = isMain ? -997 : -999
+        addChild(node)
+        return node
+    }
+
+    /// Flat stones from the end of the main road to the castle gate.
+    private func drawPath() -> [SKNode] {
+        var stones: [SKNode] = []
+        for index in 0..<21 {
+            let t = Double(index) / 20
+            // A quadratic curve that swings out in front of the gate.
+            let start = config.path.start, bend = config.path.bend, gate = config.path.end
+            let toBend = start + (bend - start) * t, toGate = bend + (gate - bend) * t
+            let center = toBend + (toGate - toBend) * t
+            let ahead = (toGate - toBend).normalized
+            for (lane, offset) in [-0.62, 0.0, 0.62].enumerated() {
+                let jitter = Double((index * 7 + lane * 5) % 5) * 0.035 - 0.07
+                let spot = IsoProjection.point(center + Vec2(-ahead.y, ahead.x) * (offset + jitter) + ahead * (Double(lane % 2) * 0.16))
+                let width = CGFloat(19 + (index * 5 + lane * 3) % 7)
+                let color = Theme.rock.shaded(0.98 + CGFloat((index * 3 + lane) % 4) * 0.07)
+                stones.append(Shape.ellipse(width: width + 3, height: width * 0.56 + 3, fill: Theme.laneEdge.shaded(0.72), at: CGPoint(x: spot.x, y: spot.y - 1.5)))
+                stones.append(Shape.ellipse(width: width, height: width * 0.56, fill: color, at: spot))
+            }
+        }
+        return stones
+    }
+
+    /// Water that collects on rainy evenings and mirrors the sky.
+    private func placePuddles() {
+        let spots: [(Vec2, CGFloat)] = [(Vec2(8.2, 5.2), 1), (Vec2(6.0, 4.6), 0.8), (Vec2(10.6, 9.6), 0.9), (Vec2(8.9, 12.9), 1.1), (Vec2(12.0, 7.2), 0.7),
+                               (Vec2(4.6, 2.0), 0.9), (Vec2(16.4, 9.2), 1.0), (Vec2(10.4, 14.2), 0.8)]
+        for (ground, size) in spots {
+            let puddle = Shape.group([
+                Shape.ellipse(width: 74 * size, height: 34 * size, fill: Theme.puddle.withAlphaComponent(0.34)),
+                Shape.ellipse(width: 44 * size, height: 15 * size, fill: Theme.puddle.withAlphaComponent(0.42), at: CGPoint(x: -6 * size, y: 4 * size)),
+                Shape.ellipse(width: 22 * size, height: 3.5 * size, fill: UIColor.white.withAlphaComponent(0.6), at: CGPoint(x: -8 * size, y: 6 * size))
+            ])
+            puddle.position = IsoProjection.point(ground)
+            puddle.zPosition = -930
+            puddle.isHidden = true
+            addChild(puddle)
+            puddles.append(puddle)
+        }
+    }
+
+    private func drawPond(at center: CGPoint) -> [SKNode] {
+        [
+            Shape.ellipse(width: 150, height: 78, fill: Theme.laneEdge, at: center),
+            Shape.ellipse(width: 136, height: 68, fill: Theme.water, at: CGPoint(x: center.x, y: center.y - 2)),
+            Shape.ellipse(width: 92, height: 40, fill: Theme.water.shaded(1.2), at: CGPoint(x: center.x - 10, y: center.y + 6)),
+            Shape.ellipse(width: 30, height: 6, fill: UIColor.white.withAlphaComponent(0.7), at: CGPoint(x: center.x - 24, y: center.y + 14)),
+            Shape.ellipse(width: 17, height: 9, fill: Theme.leaf, at: CGPoint(x: center.x + 34, y: center.y - 10)),
+            Shape.ellipse(width: 6, height: 5, fill: Theme.flowers[2], at: CGPoint(x: center.x + 34, y: center.y - 7))
+        ]
+    }
+
+    private func drawSoil(side: Double, edge: Vec2) -> SKNode {
+        let field = config.field
+        let inset = Vec2(0.2, 0.2)
+        let end = field.origin + Vec2(side, side)
+        var layers: [SKNode] = [
+            diamond(from: yardMin - Vec2(0.15, 0.15), to: edge + Vec2(0.15, 0.15), color: Theme.laneEdge),
+            diamond(from: yardMin, to: edge, color: Theme.yard),
+            diamond(from: field.origin - inset - Vec2(0.12, 0.12), to: end + inset + Vec2(0.12, 0.12), color: Theme.furrow.shaded(0.85)),
+            diamond(from: field.origin - inset, to: end + inset, color: Theme.soil)
+        ]
+        for row in stride(from: 0.5, to: side, by: 0.5) {
+            let start = IsoProjection.point(field.origin + Vec2(0.05, row))
+            let stop = IsoProjection.point(field.origin + Vec2(side - 0.05, row))
+            layers.append(Shape.line([start, stop], color: Theme.furrow, width: 5))
+            layers.append(Shape.line([CGPoint(x: start.x, y: start.y + 3.5), CGPoint(x: stop.x, y: stop.y + 3.5)],
+                                     color: Theme.soil.shaded(1.18), width: 1.5))
+        }
+        layers += drawPath()
+        return Shape.group(layers)
+    }
+
+    private func addFence(to parent: SKNode, edge: Vec2) {
+        let length = edge.x - yardMin.x
+        for step in stride(from: 0.0, through: length, by: 0.75) {
+            for ground in [Vec2(edge.x, edge.y - step), Vec2(edge.x - step, edge.y)] {
+                let post = baker.sprite("post", draw: SpriteFactory.fencePost)
+                post.position = IsoProjection.point(ground)
+                post.zPosition = IsoProjection.depth(ground)
+                parent.addChild(post)
+            }
+        }
+        for (start, end) in [(Vec2(edge.x, edge.y - length), edge), (Vec2(edge.x - length, edge.y), edge)] {
+            for height: CGFloat in [6, 12] {
+                let rail = Shape.line([IsoProjection.point(start, height: height), IsoProjection.point(end, height: height)],
+                                      color: Theme.fence.shaded(height > 6 ? 0.92 : 0.78), width: 3.5)
+                // Rails sit just outside the walkable area, so nothing ever stands in front of them.
+                rail.zPosition = IsoProjection.depth(edge)
+                parent.addChild(rail)
+            }
+        }
+    }
+
+    // MARK: Scenery
+
+    private func placeScenery() {
+        let bushes: [(Vec2, CGFloat)] = [
+            (Vec2(1.5, 7.5), 1.1), (Vec2(8, 1.4), 1), (Vec2(-1, 4.5), 0.9), (Vec2(4, -1.6), 1.1), (Vec2(14.5, 5), 1.15),
+            (Vec2(5.6, 17.5), 0.9), (Vec2(18, 5.4), 0.8), (Vec2(21, 9), 1.1), (Vec2(8, 21), 1), (Vec2(-6, 0), 1), (Vec2(0.5, -6), 0.9),
+            (Vec2(25.5, 13), 1.1), (Vec2(13, 25.5), 1), (Vec2(26, 21), 0.9), (Vec2(20, 26), 1.15), (Vec2(26.5, 27), 1.1)
+        ]
+        for (ground, size) in bushes { add(baker.sprite("bush.\(size)") { SpriteFactory.bush(size) }, at: ground) }
+        for ground in [Vec2(3.9, 7.4), Vec2(10.8, 4.1), Vec2(5.6, -0.6), Vec2(-0.8, 6.6), Vec2(16.4, 4.6), Vec2(3.4, 15.6), Vec2(12.5, 3.2),
+                       Vec2(-3, 3.4), Vec2(3, -4), Vec2(24.5, 10.5), Vec2(6.2, 22.5), Vec2(4.9, 19.6), Vec2(20.5, 5)] {
+            add(baker.sprite("pine", draw: SpriteFactory.pine), at: ground)
+        }
+        for ground in [Vec2(5.2, 8.7), Vec2(13.2, 4.4), Vec2(2.9, 5.2), Vec2(20.2, 21.6), Vec2(22, 7.4), Vec2(7, 24.8)] {
+            add(baker.sprite("rock", draw: SpriteFactory.rock), at: ground)
+        }
+        for ground in [Vec2(5.9, 14.6), Vec2(5.7, 15.5)] { add(baker.sprite("hay", draw: SpriteFactory.hayBale), at: ground) }
+
+        // Torches light both sides of the enemy lane.
+        let main = config.lane.main, end = main.endPoint
+        let side = main.sideways * (main.halfWidth + 0.95)
+        for distance in stride(from: 4.0, through: 13, by: 3) {
+            for flank in [side, side * -1] {
+                add(baker.sprite("torch", draw: SpriteFactory.torch), at: end + main.outward * distance + flank)
+            }
+        }
+
+        // Grass tufts and flowers in a fixed scatter that keeps the lane and the first yard free.
+        for index in 0..<150 {
+            let ground = Vec2(Double((index * 47) % 331) / 10 - 5, Double((index * 83) % 337) / 10 - 5)
+            let isOnLane = abs(ground.x - ground.y - end.x + end.y) < 3.6 && ground.x < 11
+            let isInYard = ground.x > yardMin.x && ground.y > yardMin.y && ground.x < 19.5 && ground.y < 19.5
+            guard !isOnLane, !isInYard else { continue }
+            let variant = index % 9
+            add(baker.sprite("tuft.\(variant)") { SpriteFactory.tuft(variant) }, at: ground)
+        }
+
+        add(baker.sprite("windmill", draw: SpriteFactory.windmill), at: Self.windmill)
+        sails.position = IsoProjection.point(Self.windmill, height: 90)
+        sails.zPosition = IsoProjection.depth(Self.windmill) + 0.5
+        addChild(sails)
+    }
+
+    /// Soft cloud shadows drifting over the land.
+    private func placeClouds() {
+        for (x, y) in [(-500, -140), (120, -420), (640, -700)] as [(CGFloat, CGFloat)] {
+            let cloud = Shape.soft(width: 420, height: 190, alpha: 0.1, at: CGPoint(x: x, y: y))
+            cloud.zPosition = 880
+            addChild(cloud)
+            clouds.append(cloud)
         }
     }
 
@@ -79,6 +279,7 @@ final class GroundNode: SKNode {
         sprite.position = IsoProjection.point(ground)
         sprite.zPosition = IsoProjection.depth(ground)
         addChild(sprite)
+        scenery.append((sprite, ground))
     }
 
     private func diamond(from low: Vec2, to high: Vec2, color: UIColor) -> SKShapeNode {

@@ -31,6 +31,10 @@ enum IconFactory {
         })
     }
 
+    static func play() -> SKNode {
+        Shape.polygon([CGPoint(x: -8, y: 12), CGPoint(x: -8, y: -12), CGPoint(x: 13, y: 0)], fill: .white)
+    }
+
     static func replay() -> SKNode {
         let arc = CGMutablePath()
         arc.addArc(center: .zero, radius: 13, startAngle: 0.9, endAngle: 0.1, clockwise: false)
@@ -47,8 +51,60 @@ enum IconFactory {
         ])
     }
 
-    private static func portrait(_ kind: UnitKind) -> SKNode {
-        let look = CharacterLook.unit(kind)
+    static func icon(for skill: SkillKind) -> SKNode {
+        switch skill {
+        case .frost:
+            let arms = (0..<3).map { turn -> SKNode in
+                let arm = Shape.group([
+                    Shape.line([CGPoint(x: 0, y: -13), CGPoint(x: 0, y: 13)], color: .white, width: 3),
+                    Shape.line([CGPoint(x: -4, y: 11), CGPoint(x: 0, y: 7), CGPoint(x: 4, y: 11)], color: .white, width: 2),
+                    Shape.line([CGPoint(x: -4, y: -11), CGPoint(x: 0, y: -7), CGPoint(x: 4, y: -11)], color: .white, width: 2)
+                ])
+                arm.zRotation = CGFloat(turn) * .pi / 3
+                return arm
+            }
+            return Shape.group(arms)
+        case .meteor:
+            let meteor = SpriteFactory.meteor()
+            meteor.setScale(0.5)
+            meteor.position = CGPoint(x: -5, y: -7)
+            return Shape.group([meteor])
+        case .rage:
+            let blades = [-0.7, 0.7].map { (angle: CGFloat) -> SKNode in
+                let blade = Shape.group([
+                    Shape.polygon([CGPoint(x: -2.5, y: -5), CGPoint(x: 2.5, y: -5), CGPoint(x: 2.5, y: 11), CGPoint(x: 0, y: 16), CGPoint(x: -2.5, y: 11)], fill: .white),
+                    Shape.line([CGPoint(x: -5, y: -6), CGPoint(x: 5, y: -6)], color: Theme.coin, width: 3),
+                    Shape.line([CGPoint(x: 0, y: -7), CGPoint(x: 0, y: -13)], color: Theme.wood, width: 3)
+                ])
+                blade.zRotation = angle
+                return blade
+            }
+            return Shape.group(blades)
+        case .goldRush:
+            let coin = SpriteFactory.coin()
+            coin.position = CGPoint(x: -4, y: -4)
+            let second = SpriteFactory.coin()
+            second.position = CGPoint(x: 5, y: 4)
+            return Shape.group([coin, second])
+        case .shield:
+            func outline(_ scale: CGFloat, _ color: UIColor) -> SKNode {
+                Shape.polygon([(0, 14), (11, 9), (10, -4), (0, -14), (-10, -4), (-11, 9)].map { (x: CGFloat, y: CGFloat) in
+                    CGPoint(x: x * scale, y: y * scale)
+                }, fill: color)
+            }
+            return Shape.group([outline(1, .white), outline(0.72, Theme.color(of: .shield))])
+        }
+    }
+
+    static func cross() -> SKNode {
+        Shape.group([
+            Shape.line([CGPoint(x: -6, y: -6), CGPoint(x: 6, y: 6)], color: .white, width: 4),
+            Shape.line([CGPoint(x: -6, y: 6), CGPoint(x: 6, y: -6)], color: .white, width: 4)
+        ])
+    }
+
+    static func portrait(_ kind: UnitKind) -> SKNode {
+        let look = CharacterLook.unit(kind, tier: 0)
         let torso = look.drawTorso()
         torso.position = CGPoint(x: -3, y: -26)
         let weapon = look.drawWeapon()

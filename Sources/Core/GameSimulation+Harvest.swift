@@ -1,7 +1,22 @@
 import Foundation
 
 extension GameSimulation {
-    var isStackFull: Bool { carried >= config.hero.carryCap }
+    var carryCap: Int { config.field.stages[fieldStage].carryCap }
+    var isStackFull: Bool { carried >= carryCap }
+
+    /// Side length of the open field, in tiles.
+    var fieldSide: Double { Double(config.field.stages[fieldStage].size) * config.field.cellSize }
+
+    /// Front corner of the area the hero can walk in. Moves outwards as the field grows.
+    var walkableMax: Vec2 {
+        let reach = fieldSide + config.field.margin
+        return config.field.origin + Vec2(reach, reach)
+    }
+
+    func isOpen(_ cell: Int) -> Bool {
+        let size = config.field.stages[fieldStage].size
+        return cell % config.field.gridSize < size && cell / config.field.gridSize < size
+    }
 
     var isHeroInDropZone: Bool {
         let offset = heroPosition - config.station.dropZoneCenter
@@ -12,8 +27,8 @@ extension GameSimulation {
     func cellCenter(_ cell: Int) -> Vec2 {
         let field = config.field
         return field.origin + Vec2(
-            (Double(cell % field.columns) + 0.5) * field.cellSize,
-            (Double(cell / field.columns) + 0.5) * field.cellSize
+            (Double(cell % field.gridSize) + 0.5) * field.cellSize,
+            (Double(cell / field.gridSize) + 0.5) * field.cellSize
         )
     }
 
@@ -21,10 +36,13 @@ extension GameSimulation {
         let strength = min(move.length, 1)
         heroVelocity = move.normalized * (strength * config.hero.moveSpeed)
         var next = heroPosition + heroVelocity * dt
-        next.x = next.x.clamped(to: config.walkableMin.x...config.walkableMax.x)
-        next.y = next.y.clamped(to: config.walkableMin.y...config.walkableMax.y)
+        next.x = next.x.clamped(to: config.walkableMin.x...walkableMax.x)
+        next.y = next.y.clamped(to: config.walkableMin.y...walkableMax.y)
         next = pushedOut(next, of: config.castle.position, radius: config.castle.radius + config.hero.radius)
         next = pushedOut(next, of: config.station.machinePosition, radius: config.station.machineRadius + config.hero.radius)
+        for building in config.village.buildings(at: villageLevel) {
+            next = pushedOut(next, of: building, radius: config.village.buildingRadius + config.hero.radius)
+        }
         heroPosition = next
     }
 
@@ -37,7 +55,7 @@ extension GameSimulation {
 
         let reach = ripeCellsInReach()
         guard !reach.isEmpty else { return }
-        swingCooldown = config.hero.swingInterval
+        swingCooldown = config.hero.swingInterval / (farmerSpeed * (feverRemaining > 0 ? config.loot.feverHarvestSpeed : 1))
         for cell in reach.prefix(config.hero.cellsPerSwing) where !isStackFull {
             cut(cell)
         }
@@ -48,7 +66,8 @@ extension GameSimulation {
         if isHeroInDropZone, carried > 0, dropCooldown == 0 {
             carried -= 1
             stationQueue += 1
-            dropCooldown = config.station.dropInterval
+            delivered += 1
+            dropCooldown = config.station.dropInterval / farmerSpeed
             emit(.bundleDelivered)
         }
 
@@ -56,9 +75,43 @@ extension GameSimulation {
         if stationQueue > 0, processCooldown == 0 {
             stationQueue -= 1
             processCooldown = config.station.processInterval
-            coins += config.station.coinsPerBundle
-            emit(.coinsEarned(amount: config.station.coinsPerBundle, position: config.station.machinePosition))
+            let earned = config.station.coinsPerBundle * coinMultiplier
+            coins += earned
+            emit(.coinsEarned(amount: earned, position: config.station.machinePosition))
         }
+    }
+
+    /// Starts when a wave ends: loose coins fly to the hero and harvesting speeds up.
+    func startFever() {
+        feverRemaining = config.loot.feverSeconds
+        for index in looseCoins.indices { looseCoins[index].isPulled = true }
+        emit(.feverStarted)
+    }
+
+    func dropCoin(_ value: Int, at position: Vec2) {
+        guard looseCoins.count < config.loot.maxOnGround else { return collect(value, at: position) }
+        looseCoins.append(LooseCoin(id: nextID(), value: value, position: position))
+    }
+
+    func updateLoot(_ dt: Double) {
+        feverRemaining = max(0, feverRemaining - dt)
+        var remaining: [LooseCoin] = []
+        for var coin in looseCoins {
+            let offset = heroPosition - coin.position
+            let stride = config.loot.pullSpeed * dt
+            if offset.length <= max(stride, coin.isPulled ? 0.3 : config.loot.pickupRadius) {
+                collect(coin.value, at: coin.position)
+                continue
+            }
+            if coin.isPulled { coin.position += offset.normalized * stride }
+            remaining.append(coin)
+        }
+        looseCoins = remaining
+    }
+
+    private func collect(_ value: Int, at position: Vec2) {
+        coins += value
+        emit(.coinsEarned(amount: value, position: position))
     }
 
     private func cut(_ cell: Int) {
@@ -75,18 +128,19 @@ extension GameSimulation {
     /// Ripe cells within the sickle's reach, nearest first.
     private func ripeCellsInReach() -> [Int] {
         let field = config.field
+        let size = field.stages[fieldStage].size
         let radius = config.hero.harvestRadius
         let local = heroPosition - field.origin
         let firstColumn = max(0, Int(((local.x - radius) / field.cellSize).rounded(.down)))
-        let lastColumn = min(field.columns - 1, Int(((local.x + radius) / field.cellSize).rounded(.down)))
+        let lastColumn = min(size - 1, Int(((local.x + radius) / field.cellSize).rounded(.down)))
         let firstRow = max(0, Int(((local.y - radius) / field.cellSize).rounded(.down)))
-        let lastRow = min(field.rows - 1, Int(((local.y + radius) / field.cellSize).rounded(.down)))
+        let lastRow = min(size - 1, Int(((local.y + radius) / field.cellSize).rounded(.down)))
         guard firstColumn <= lastColumn, firstRow <= lastRow else { return [] }
 
         var found: [(cell: Int, distance: Double)] = []
         for row in firstRow...lastRow {
             for column in firstColumn...lastColumn {
-                let cell = row * field.columns + column
+                let cell = row * field.gridSize + column
                 guard cellGrowth[cell] == 0 else { continue }
                 let distance = cellCenter(cell).distance(to: heroPosition)
                 if distance <= radius { found.append((cell, distance)) }
@@ -95,7 +149,7 @@ extension GameSimulation {
         return found.sorted { $0.distance < $1.distance }.map(\.cell)
     }
 
-    private func pushedOut(_ point: Vec2, of center: Vec2, radius: Double) -> Vec2 {
+    func pushedOut(_ point: Vec2, of center: Vec2, radius: Double) -> Vec2 {
         let offset = point - center
         guard offset.length < radius else { return point }
         let direction = offset.length > 0.001 ? offset.normalized : Vec2(1, 0)

@@ -5,15 +5,41 @@ on:
     paths-ignore: ["**.md"]
   workflow_dispatch:
 
+# A newer push replaces an older run that is still waiting for a Mac.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
-  simulator:
+  rules:
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check the game rules
+        run: |
+          swiftc -O -o "$RUNNER_TEMP/checks" Sources/Core/*.swift Sources/Config/GameConfig.swift .github/scripts/checks/main.swift
+          "$RUNNER_TEMP/checks"
+
+  simulator:
+    # GitHub sometimes has no free Mac of one kind, so ask for several and use whichever starts.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the newest Xcode 26
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
 
       - name: Build
         run: |
@@ -29,33 +55,25 @@ jobs:
               exit 1
             }
 
-      - name: Install ffmpeg
-        run: command -v ffmpeg || brew install --quiet ffmpeg
-
       - name: Play in the iPhone simulator
         run: bash .github/scripts/screenshots.sh "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/HarvestKeep.app" "$RUNNER_TEMP/shots"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.os }}
           path: |
             ${{ runner.temp }}/shots
             ${{ runner.temp }}/build.log
 
       # Lets tools that can read logs, but not download artifacts, see the pictures.
-      - name: Print small screenshots and the video to the log
+      - name: Print small screenshots to the log
         if: always()
         run: |
-          cd "$RUNNER_TEMP/shots"
+          cd "$RUNNER_TEMP/shots" || exit 0
           for png in *.png; do
             sips -s format jpeg -s formatOptions 80 --resampleWidth 804 "$png" --out "$RUNNER_TEMP/small.jpg" > /dev/null
             echo "IMAGE-BEGIN ${png%.png}"
             base64 -b 4000 -i "$RUNNER_TEMP/small.jpg"
             echo "IMAGE-END"
           done
-          if [ -f gameplay-small.mp4 ] && [ "$(stat -f %z gameplay-small.mp4)" -lt 15000000 ]; then
-            echo "VIDEO-BEGIN"
-            base64 -b 4000 -i gameplay-small.mp4
-            echo "VIDEO-END"
-          fi

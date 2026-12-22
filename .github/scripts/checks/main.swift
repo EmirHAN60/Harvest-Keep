@@ -1,0 +1,200 @@
+// Rule checks that run on the build Mac without a simulator:
+//   swiftc Sources/Core/*.swift Sources/Config/GameConfig.swift .github/scripts/checks/main.swift
+import Foundation
+
+var failures = 0
+func check(_ condition: Bool, _ name: String) {
+    print(condition ? "ok      \(name)" : "FAILED  \(name)")
+    if !condition { failures += 1 }
+}
+
+func run(_ simulation: GameSimulation, seconds: Double) {
+    for _ in 0..<Int(seconds * 20) { simulation.step(0.05, move: .zero) }
+}
+
+/// A castle that can't fall, for testing long runs.
+var sturdy = GameConfig.standard
+sturdy.castle.maxHP = 1e9
+let waveSeconds = sturdy.difficulty.waveSeconds
+
+// Field, backpack and skins grow with the waves.
+let long = GameSimulation(config: sturdy, bestToBeat: 0)
+long.step(0.05, move: .zero)
+// Count open cells, ripe or not: the hero cuts a few from the starting spot.
+let openAtStart = long.cellGrowth.filter { $0 < .infinity }.count
+check(openAtStart == 14 * 14 && long.carryCap == 20, "starts with 14 x 14 cells and 20 bundles")
+let startEdge = long.walkableMax
+run(long, seconds: waveSeconds * 3)
+check(long.wave == 4 && long.carryCap == 26 && long.walkableMax.x > startEdge.x, "wave 4 opens land and carries 26")
+run(long, seconds: 5)
+let grid = sturdy.field.gridSize
+let newLand = long.cellGrowth.indices.filter { long.isOpen($0) && ($0 % grid >= 14 || $0 / grid >= 14) }
+check(newLand.count == 16 * 16 - 14 * 14 && newLand.allSatisfy { long.cellGrowth[$0] == 0 }, "new land ripens")
+let early = long.drainEvents()
+check(!early.contains { if case .skinsUpgraded = $0 { return true } else { return false } }, "no new skins before wave 11")
+long.spawnUnit(.archer)
+run(long, seconds: waveSeconds * 7)
+check(long.wave == 11 && long.skinTier == 1, "wave 11 wears skin tier 1")
+check(long.units.allSatisfy { $0.skinTier == 1 }, "living allies change skins")
+let earned = long.drainEvents().reduce(0) { sum, event in
+    if case .gemsEarned(let amount) = event { return sum + amount } else { return sum }
+}
+check(earned == 20, "waves 6 and 11 give free gems")
+run(long, seconds: waveSeconds * 4)
+check(long.carryCap == 50 && long.cellGrowth.allSatisfy { $0 < .infinity }, "the last stage opens the whole grid")
+
+// Last stand.
+var fragile = GameConfig.standard
+fragile.castle.maxHP = 5
+fragile.castle.damage = 0
+let doomed = GameSimulation(config: fragile, bestToBeat: 0)
+while doomed.lastStandOffers == 0 && doomed.elapsed < 200 { doomed.step(0.05, move: .zero) }
+check(doomed.lastStandOffers == 1 && doomed.castleHP >= 1 && !doomed.isOver, "last stand is offered before the castle falls")
+let royal = fragile.lastStand.boosts[2]
+let before = doomed.units.count
+doomed.apply(royal.rescue)
+check(doomed.units.count == before + 7 && doomed.castleHP > 3, "royal rescue adds 7 troops and repairs")
+check(Set(doomed.units.map(\.homeSlot)).count == doomed.units.count, "reinforcements get their own places")
+
+let video = GameSimulation(config: fragile, bestToBeat: 0)
+video.castleHP = 1
+video.apply(fragile.lastStand.videoReward)
+check(video.units.filter { $0.kind == .unit(.militia) }.count == 3 && video.castleHP == 2, "the video reward adds 3 militia and repairs 20%")
+
+// Enemies walk down the lane, turn, and reach the castle.
+var peaceful = GameConfig.standard
+peaceful.castle.damage = 0
+let siege = GameSimulation(config: peaceful, bestToBeat: 0)
+run(siege, seconds: 45)
+check(siege.castleHP < siege.castleMaxHP, "enemies reach the castle from the lane")
+
+// Skills.
+let magic = GameSimulation(config: sturdy, bestToBeat: 0)
+run(magic, seconds: 14)
+check(!magic.enemies.isEmpty, "enemies arrive")
+check(magic.use(.frost) && !magic.use(.frost), "a skill cools down")
+let frozenAt = magic.enemies.map(\.position)
+magic.step(0.05, move: .zero)
+check(Array(magic.enemies.map(\.position).prefix(1)) == Array(frozenAt.prefix(1)), "frost stops enemies")
+run(magic, seconds: 7)
+check(!magic.isActive(.frost), "frost ends")
+magic.use(.goldRush)
+check(magic.coinMultiplier == 2, "gold rush doubles coins")
+magic.use(.shield)
+let hp = magic.castleHP
+run(magic, seconds: 9)
+check(magic.castleHP == hp, "shield protects the castle")
+
+// Bosses, coins on the ground and the end of a wave.
+func arrived(_ simulation: GameSimulation) -> Bool { simulation.enemies.contains { $0.kind == .enemy(.boss) } }
+let hunt = GameSimulation(config: sturdy, bestToBeat: 0)
+run(hunt, seconds: waveSeconds * 9 - 1)
+check(!arrived(hunt), "no boss before wave 10")
+run(hunt, seconds: 1.5)
+check(hunt.wave == 10 && arrived(hunt), "wave 10 brings a boss")
+let payer = GameSimulation(config: sturdy, bestToBeat: 0)
+let purse = payer.coins
+payer.dropCoin(5, at: Vec2(0, 0))
+check(payer.coins == purse && payer.looseCoins.count == 1, "enemy coins lie on the ground")
+payer.startFever()
+run(payer, seconds: 2)
+check(payer.coins >= purse + 5 && payer.looseCoins.isEmpty, "coins fly to the hero when a wave ends")
+
+// Village, roads and the army limit.
+let town = GameSimulation(config: sturdy, bestToBeat: 0)
+check(town.openRoads.count == 1 && town.armyCapacity == 12, "a run starts with one road and 12 army places")
+town.delivered = sturdy.village.deliveries[1]
+run(town, seconds: 0.1)
+check(town.villageLevel == 2 && town.openRoads.count == 2 && town.armyCapacity == 16, "village level 2 opens a road and adds places")
+town.coins = 10_000
+while town.purchase(.unit(.militia)) {}
+check(town.units.count == town.armyCapacity && town.state(of: .unit(.militia)) == .maxedOut, "the army stops at its limit")
+
+// Healers and alchemists.
+let camp = GameSimulation(config: sturdy, bestToBeat: 0)
+camp.spawnUnit(.guardian)
+camp.spawnUnit(.healer)
+camp.units[0].hp = 100
+run(camp, seconds: 3)
+check(camp.units[0].hp > 100, "healers heal")
+
+// Playing as a soldier.
+let hero = GameSimulation(config: sturdy, bestToBeat: 0)
+hero.spawnUnit(.guardian)
+let soldier = hero.units[0]
+hero.takeControl(of: soldier.id)
+let post = soldier.position
+for _ in 0..<20 { hero.step(0.05, move: Vec2(0, 1)) }
+check(soldier.position.distance(to: post) > 1.5, "the joystick moves the soldier")
+run(hero, seconds: 40)
+check(hero.delivered > 0, "the farmer works alone meanwhile")
+soldier.hp = 0
+hero.step(0.05, move: .zero)
+check(hero.controlledID == nil, "control returns when the soldier falls")
+
+// Going on after a loss.
+let lost = GameSimulation(config: fragile, bestToBeat: 0)
+while !lost.isOver && lost.elapsed < 300 { lost.step(0.05, move: .zero) }
+lost.continueRun()
+check(!lost.isOver && lost.castleHP > 0 && lost.units.count == 3, "a lost run can continue")
+lost.castleHP = 0
+lost.step(0.05, move: .zero)
+check(lost.isOver && !lost.canContinue, "only once per run")
+
+// Difficulty: a simple player without gems should get past wave 30, but not live forever.
+func simplePlayer() -> Int {
+    let game = GameSimulation(config: .standard, bestToBeat: 0)
+    let order: [PurchaseAction] = [.unit(.militia), .unit(.archer), .upgradeCastle, .unit(.guardian), .unit(.archer), .unit(.alchemist),
+                                   .unit(.healer), .upgradeCastle, .unit(.guardian)]
+    var next = 0
+    while !game.isOver && game.wave < 80 {
+        if game.castleHP < game.castleMaxHP / 2 { game.purchase(.healCastle) }
+        let action = order[next % order.count]
+        if game.purchase(action) || game.state(of: action) == .maxedOut { next += 1 }
+        // Harvests well, but only 60% of the time.
+        game.step(0.05, move: game.elapsed.truncatingRemainder(dividingBy: 10) < 6 ? game.farmerMove() : .zero)
+        _ = game.drainEvents()
+    }
+    return game.wave
+}
+let reached = (0..<5).map { _ in simplePlayer() }.sorted()
+print("a simple player reached waves \(reached)")
+check(reached[2] >= 28 && reached[2] <= 50, "a simple player reaches about wave 30 to 50")
+
+// Sound.
+check(SoundEffect.allCases.allSatisfy { effect in
+    SoundSynth.variants(of: effect).allSatisfy { !$0.isEmpty && $0.allSatisfy { $0.isFinite && abs($0) <= 1 } }
+}, "every sound is finite and not too loud")
+
+// Wallet.
+let suite = "HarvestKeepChecks"
+let defaults = UserDefaults(suiteName: suite)!
+defaults.removePersistentDomain(forName: suite)
+let wallet = PlayerProfile(defaults: defaults)
+wallet.giveWelcomeGift(150)
+wallet.giveWelcomeGift(150)
+check(wallet.gems == 150, "welcome gift is given once")
+check(!wallet.spend(200) && wallet.gems == 150, "can't overspend")
+check(wallet.credit(1000, transaction: 7) && !wallet.credit(1000, transaction: 7) && wallet.gems == 1150, "a purchase is paid out once")
+check(wallet.spend(400) && PlayerProfile(defaults: defaults).gems == 750, "gems survive a restart")
+wallet.refund(transaction: 7)
+wallet.refund(transaction: 7)
+check(wallet.gems == 0, "a refund never goes below zero and counts once")
+defaults.set(Data(#"{"gems":42}"#.utf8), forKey: "playerProfile")
+check(PlayerProfile(defaults: defaults).gems == 42, "older saves keep their gems")
+defaults.removePersistentDomain(forName: suite)
+
+// Ad pacing.
+var pacing = AdPacing()
+let now = Date()
+pacing.runFinished()
+check(!pacing.isAdDue(at: now), "no ad after the first run")
+pacing.runFinished()
+check(pacing.isAdDue(at: now), "ad after the second run")
+pacing.adShown(at: now)
+pacing.runFinished()
+pacing.runFinished()
+check(!pacing.isAdDue(at: now.addingTimeInterval(60)) && pacing.isAdDue(at: now.addingTimeInterval(181)), "at least 3 minutes between ads")
+
+print(failures == 0 ? "All rule checks passed" : "\(failures) rule checks failed")
+exit(failures == 0 ? 0 : 1)
