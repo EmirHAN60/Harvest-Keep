@@ -37,7 +37,11 @@ extension GameSimulation {
             let distance = center.distance(to: heroPosition)
             if distance < shortest { (nearestCell, shortest) = (center, distance) }
         }
-        guard let nearestCell else { return .zero }
+        guard let nearestCell else {
+            // Nothing is ripe, so sells what is already cut.
+            isFarmerDelivering = carried > 0
+            return .zero
+        }
         return (nearestCell - heroPosition).normalized * farmerSpeed
     }
 
@@ -53,6 +57,7 @@ extension GameSimulation {
             break
         }
         unit.position = pushedOut(unit.position, of: config.castle.position, radius: config.castle.radius + unit.stats.radius)
+        unit.position = pushedOut(unit.position, of: config.station.machinePosition, radius: config.station.machineRadius + unit.stats.radius)
 
         let reach = unit.stats.range * control.reach
         if unit.stats.healing > 0 {

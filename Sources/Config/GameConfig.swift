@@ -101,9 +101,11 @@ struct UnitConfig {
 struct EnemyConfig {
     var bounty: Int
     var score: Int
-    /// Difficulty level (0...1) at which this enemy starts to appear.
-    var unlockLevel: Double
+    /// The first wave that can bring this enemy.
+    var unlockWave: Int
     var spawnWeight: Double
+    /// Runs past the soldiers, hits the castle once and burns out. Keeps the castle under light pressure all the time.
+    var isRaidingCastle = false
     var stats: FighterStats
 }
 
@@ -121,9 +123,11 @@ struct ArmyConfig {
     /// Units engage enemies that come this close to the end of a road.
     var guardRadius = 5.0
     /// The same while attacking.
-    var attackRadius = 9.0
+    var attackRadius = 7.5
     /// How much further up the road the army waits while attacking.
-    var attackAdvance = 3.0
+    var attackAdvance = 2.0
+    /// Soldiers away from the walls take this much more damage, so attacking is a choice and not simply better.
+    var attackDamageTaken = 1.6
     var criticalChance = 0.12
     var criticalMultiplier = 2.0
 }
@@ -181,7 +185,7 @@ struct LaneConfig {
     var turnDistance = -0.5
     /// Enemies attack units inside this distance instead of walking on.
     var enemyAggroRadius = 1.7
-    var maxEnemiesAlive = 45
+    var maxEnemiesAlive = 30
 
     var main: Road { roads[0] }
 }
@@ -204,7 +208,7 @@ struct VillageConfig {
     var armySlotsPerLevel = 2
 }
 
-/// Archer towers that the growing village builds. They shoot on their own and improve with every new look.
+/// Archer towers that the growing village builds. They shoot on their own and improve with every new look, so every 10 waves.
 struct TowerConfig {
     struct Spot {
         var position: Vec2
@@ -212,21 +216,24 @@ struct TowerConfig {
         var villageLevel: Int
     }
 
+    /// All of them stand beside a road, none behind the castle. Sort by `villageLevel`.
     var spots = [
-        Spot(position: Vec2(7.4, 13.9), villageLevel: 1),
-        Spot(position: Vec2(9.4, 13.4), villageLevel: 2),
-        Spot(position: Vec2(6.7, 16.2), villageLevel: 3)
+        Spot(position: Vec2(9.5, 4.1), villageLevel: 1),
+        Spot(position: Vec2(2.9, 4.5), villageLevel: 1),
+        Spot(position: Vec2(7.8, 14.3), villageLevel: 2),
+        Spot(position: Vec2(2.4, 7.0), villageLevel: 2),
+        Spot(position: Vec2(5.4, 0.0), villageLevel: 3)
     ]
-    var damage = 9.0
-    var attackInterval = 1.4
-    var range = 7.0
-    var projectileSpeed = 11.0
+    var damage = 12.0
+    /// Every tier adds this share of the base damage.
+    var damagePerTier = 0.3
+    var attackInterval = 1.1
+    /// Every tier multiplies the pause between shots by this.
+    var intervalPerTier = 0.92
+    var range = 6.0
+    var projectileSpeed = 12.0
     /// Where arrows leave the tower, in points above the ground.
-    var shotHeight = 72.0
-    /// Damage grows by this factor with every tier, so every 10 waves.
-    var damagePerTier = 1.4
-    /// The fire rate grows by this factor with every tier.
-    var fireRatePerTier = 1.1
+    var shotHeight = 66.0
     /// The hero walks around this.
     var radius = 0.6
 }
@@ -237,8 +244,6 @@ struct BossConfig {
     var summonSeconds = 2.0
     /// How far up the main road it appears.
     var distance = 6.5
-    /// Each boss has this many times the health of the one before.
-    var hpGrowth = 1.25
 }
 
 struct LootConfig {
@@ -267,24 +272,48 @@ struct WeatherConfig {
     }
 }
 
+/// The whole difficulty of a run. Enemies step up once per wave, so there is never a sudden jump.
 struct DifficultyConfig {
+    /// A multiplier that grows with the waves: `base + slope * (wave - 1) ^ curve`, but never above `cap`.
+    struct Ramp {
+        /// The multiplier in wave 1.
+        var base = 1.0
+        var slope: Double
+        /// 1 grows evenly. Higher values start gently and get steeper.
+        var curve = 1.0
+        var cap: Double
+
+        func value(wave: Int) -> Double { min(cap, base + slope * pow(Double(max(wave - 1, 0)), curve)) }
+    }
+
+    /// How many enemies arrive. The pause between two of them shrinks until `fullWave`.
+    struct SpawnRamp {
+        var startInterval = 2.1
+        var endInterval = 0.9
+        var fullWave = 40
+        var curve = 1.0
+    }
+
+    /// Bosses use the health and damage ramps, multiplied by these.
+    struct BossMultipliers {
+        var health = 1.0
+        var damage = 1.0
+        /// Each boss has this many times the health of the one before.
+        var healthPerBoss = 1.2
+    }
+
+    var spawn = SpawnRamp()
+    var health = Ramp(slope: 0.13, curve: 1.18, cap: 20)
+    var damage = Ramp(slope: 0.06, cap: 5)
+    var boss = BossMultipliers()
+
     var firstSpawnDelay = 4.0
-    /// The number of enemies grows until this moment. Their strength keeps growing, so no run lasts forever.
-    var secondsToPeak = 820.0
-    var rampExponent = 1.2
-    var startSpawnInterval = 2.5
-    var peakSpawnInterval = 0.55
-    /// Enemy health and damage at `secondsToPeak`, compared with the start.
-    var peakHPMultiplier = 7.2
-    var peakDamageMultiplier = 4.0
-    /// Above 1 keeps early enemies weak and makes late ones much stronger.
-    var strengthExponent = 1.8
     var waveSeconds = 20.0
     /// Nobody arrives during the last seconds of a wave.
     var breatherSeconds = 4.0
     /// Every fifth wave brings enemies faster.
     var wavesPerRush = 5
-    var rushSpeed = 1.6
+    var rushSpeed = 1.25
 }
 
 struct EconomyConfig {
@@ -420,21 +449,21 @@ struct GameConfig {
 
     var enemies: [EnemyKind: EnemyConfig] = [
         .raider: EnemyConfig(
-            bounty: 2, score: 10, unlockLevel: 0, spawnWeight: 1.0,
+            bounty: 2, score: 10, unlockWave: 1, spawnWeight: 1.0,
             stats: FighterStats(maxHP: 26, damage: 6, attackInterval: 0.9, range: 0.7, moveSpeed: 1.15, radius: 0.32)
         ),
         .runner: EnemyConfig(
-            bounty: 2, score: 15, unlockLevel: 0.12, spawnWeight: 0.6,
-            stats: FighterStats(maxHP: 16, damage: 5, attackInterval: 0.6, range: 0.65, moveSpeed: 2.1, radius: 0.28)
+            bounty: 2, score: 15, unlockWave: 4, spawnWeight: 0.6, isRaidingCastle: true,
+            stats: FighterStats(maxHP: 48, damage: 45, attackInterval: 0.6, range: 0.65, moveSpeed: 3.2, radius: 0.28)
         ),
         .brute: EnemyConfig(
-            bounty: 10, score: 60, unlockLevel: 0.3, spawnWeight: 0.22,
+            bounty: 10, score: 60, unlockWave: 9, spawnWeight: 0.22,
             stats: FighterStats(maxHP: 130, damage: 20, attackInterval: 1.4, range: 0.95, moveSpeed: 0.75, radius: 0.5)
         ),
         // Summoned by `BossConfig`, never part of a normal wave.
         .boss: EnemyConfig(
-            bounty: 90, score: 500, unlockLevel: 0, spawnWeight: 0,
-            stats: FighterStats(maxHP: 300, damage: 28, attackInterval: 1.8, range: 1.25, moveSpeed: 0.6, radius: 0.8, splashRadius: 1.5)
+            bounty: 90, score: 500, unlockWave: 1, spawnWeight: 0,
+            stats: FighterStats(maxHP: 300, damage: 16, attackInterval: 1.8, range: 1.25, moveSpeed: 0.6, radius: 0.8, splashRadius: 1.5)
         )
     ]
 

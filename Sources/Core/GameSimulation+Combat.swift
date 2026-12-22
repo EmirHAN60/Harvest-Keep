@@ -40,17 +40,12 @@ extension GameSimulation {
     func updateSpawning(_ dt: Double) {
         spawnCooldown -= dt
         guard spawnCooldown <= 0, curve.isSpawning(at: elapsed) else { return }
-        let level = difficulty
-        let rush = wave % config.difficulty.wavesPerRush == 0 ? config.difficulty.rushSpeed : 1
         // Starts from zero after a break, so missed arrivals don't come all at once.
-        spawnCooldown = max(spawnCooldown, 0) + curve.spawnInterval(level: level) / rush
+        spawnCooldown = max(spawnCooldown, 0) + curve.spawnInterval(wave: wave)
         guard enemies.count < config.lane.maxEnemiesAlive else { return }
 
-        let kind = randomEnemyKind(level: level)
-        var stats = config.enemy(kind).stats
-        let strength = curve.strength(at: elapsed)
-        stats.maxHP *= curve.hpMultiplier(strength: strength)
-        stats.damage *= curve.damageMultiplier(strength: strength)
+        let kind = randomEnemyKind()
+        let stats = curve.scaled(config.enemy(kind).stats, wave: wave)
         // More roads split the same number of enemies, they don't add any.
         let index = Int.random(in: 0..<openRoads.count)
         let road = config.lane.roads[index]
@@ -63,10 +58,7 @@ extension GameSimulation {
     func summonBoss() {
         let road = config.lane.main
         let position = road.endPoint + road.outward * config.boss.distance
-        var stats = config.enemy(.boss).stats
-        let strength = curve.strength(at: elapsed)
-        stats.maxHP *= curve.hpMultiplier(strength: strength) * pow(config.boss.hpGrowth, Double(wave / config.boss.everyWaves - 1))
-        stats.damage *= curve.damageMultiplier(strength: strength)
+        let stats = curve.scaledBoss(config.enemy(.boss).stats, wave: wave, number: wave / config.boss.everyWaves)
         let boss = Fighter(id: nextID(), kind: .enemy(.boss), stats: stats, homeSlot: 0, laneOffset: 0, skinTier: skinTier, position: position)
         boss.summonRemaining = config.boss.summonSeconds
         enemies.append(boss)
@@ -87,8 +79,8 @@ extension GameSimulation {
         removeDead()
     }
 
-    private func randomEnemyKind(level: Double) -> EnemyKind {
-        let pool = EnemyKind.allCases.filter { config.enemy($0).spawnWeight > 0 && config.enemy($0).unlockLevel <= level }
+    private func randomEnemyKind() -> EnemyKind {
+        let pool = EnemyKind.allCases.filter { config.enemy($0).spawnWeight > 0 && config.enemy($0).unlockWave <= wave }
         var roll = Double.random(in: 0..<max(pool.reduce(0) { $0 + config.enemy($1).spawnWeight }, 0.001))
         for kind in pool {
             roll -= config.enemy(kind).spawnWeight
@@ -170,9 +162,16 @@ extension GameSimulation {
         emit(.fighterHealed(id: friend.id, position: friend.position, amount: Int(amount.rounded(.up))))
     }
 
+    private func isRaidingCastle(_ enemy: Fighter) -> Bool {
+        guard case .enemy(let kind) = enemy.kind else { return false }
+        return config.enemy(kind).isRaidingCastle
+    }
+
     private func updateEnemy(_ enemy: Fighter, _ dt: Double) {
         enemy.attackCooldown = max(0, enemy.attackCooldown - dt)
-        if let target = nearest(to: enemy.position, in: units.filter(\.isAlive)),
+        // Raiders of the castle run past the soldiers.
+        let isRaider = isRaidingCastle(enemy)
+        if !isRaider, let target = nearest(to: enemy.position, in: units.filter(\.isAlive)),
            enemy.position.distance(to: target.position) <= config.lane.enemyAggroRadius {
             if enemy.position.distance(to: target.position) <= enemy.stats.range + target.stats.radius {
                 enemy.velocity = .zero
@@ -199,6 +198,11 @@ extension GameSimulation {
                 emit(.shieldBlocked(position: impact))
             } else {
                 castleHP -= enemy.stats.damage
+                if isRaider {
+                    // They burn out on their only hit, without a reward for the player.
+                    enemy.hp = 0
+                    emit(.fighterDied(id: enemy.id, kind: enemy.kind, position: enemy.position))
+                }
                 emit(.castleHit(position: impact))
             }
         } else {
@@ -219,10 +223,10 @@ extension GameSimulation {
     }
 
     /// Damage of one tower arrow with the current look.
-    var towerDamage: Double { config.towers.damage * pow(config.towers.damagePerTier, Double(skinTier)) }
+    var towerDamage: Double { config.towers.damage * (1 + Double(skinTier) * config.towers.damagePerTier) }
 
     /// Seconds between two arrows of one tower with the current look.
-    var towerInterval: Double { config.towers.attackInterval / pow(config.towers.fireRatePerTier, Double(skinTier)) }
+    var towerInterval: Double { config.towers.attackInterval * pow(config.towers.intervalPerTier, Double(skinTier)) }
 
     private func updateTowers(_ dt: Double) {
         let settings = config.towers
@@ -299,6 +303,8 @@ extension GameSimulation {
 
     func hurt(_ target: Fighter, by damage: Double, isCritical: Bool = false) {
         guard target.canBeHit else { return }
+        var damage = damage
+        if case .unit = target.kind, stance == .attack { damage *= config.army.attackDamageTaken }
         target.hp -= damage
         emit(.fighterHit(id: target.id, position: target.position, amount: Int(damage.rounded()), isCritical: isCritical))
         guard !target.isAlive else { return }

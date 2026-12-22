@@ -82,7 +82,6 @@ final class GameSimulation {
     var armyCapacity: Int { config.army.capacity + villageLevel * config.village.armySlotsPerLevel + (castleLevel - 1) * config.castle.armySlotsPerLevel }
     /// Open roads always come first in `LaneConfig.roads`.
     var openRoads: ArraySlice<Road> { config.lane.roads.prefix { $0.villageLevel <= villageLevel } }
-    var difficulty: Double { curve.level(at: elapsed) }
     var score: Int { killScore + Int(elapsed * config.economy.pointsPerSecond) }
 
     /// Advances the run. `move` is a ground direction with a length of 0...1.
@@ -137,7 +136,7 @@ final class GameSimulation {
             let milestone = config.gems.wavesPerMilestone
             if current > 1, (current - 1) % milestone == 0 { emit(.gemsEarned(config.gems.gemsPerMilestone)) }
         }
-        if !hasReachedPeak, difficulty >= 1 {
+        if !hasReachedPeak, curve.crowding(wave: wave) >= 1 {
             hasReachedPeak = true
             emit(.peakReached)
         }

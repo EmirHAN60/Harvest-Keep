@@ -156,6 +156,30 @@ lost.castleHP = 0
 lost.step(0.05, move: .zero)
 check(lost.isOver && !lost.canContinue, "only once per run")
 
+// The curve climbs in small steps.
+let ramp = DifficultyCurve(config: .init())
+let soldierLike = FighterStats(maxHP: 100, damage: 10, attackInterval: 1, range: 1, moveSpeed: 1, radius: 0.3)
+check((1..<60).allSatisfy { wave in
+    let now = ramp.scaled(soldierLike, wave: wave), next = ramp.scaled(soldierLike, wave: wave + 1)
+    return next.maxHP >= now.maxHP && next.maxHP / now.maxHP < 1.16 && next.damage >= now.damage && next.damage / now.damage < 1.1
+}, "enemies never jump by more than a small step from wave to wave")
+
+// Raiders of the castle.
+var raided = sturdy
+raided.enemies = raided.enemies.mapValues { enemy in
+    var enemy = enemy
+    if !enemy.isRaidingCastle { enemy.spawnWeight = 0 }
+    enemy.unlockWave = 1
+    return enemy
+}
+let raid = GameSimulation(config: raided, bestToBeat: 0)
+var castleHits = 0
+for _ in 0..<600 {
+    raid.step(0.05, move: .zero)
+    for case .castleHit in raid.drainEvents() { castleHits += 1 }
+}
+check(castleHits > 0 && raid.enemies.count < 12, "raiders hit the castle once and are gone")
+
 // Difficulty: a simple player without gems should get past wave 30, but not live forever.
 func simplePlayer() -> Int {
     let game = GameSimulation(config: .standard, bestToBeat: 0)
@@ -166,15 +190,15 @@ func simplePlayer() -> Int {
         if game.castleHP < game.castleMaxHP / 2 { game.purchase(.healCastle) }
         let action = order[next % order.count]
         if game.purchase(action) || game.state(of: action) == .maxedOut { next += 1 }
-        // Harvests well, but only 60% of the time.
-        game.step(0.05, move: game.elapsed.truncatingRemainder(dividingBy: 10) < 6 ? game.farmerMove() : .zero)
+        // Harvests well, but only 70% of the time.
+        game.step(0.05, move: game.elapsed.truncatingRemainder(dividingBy: 10) < 7 ? game.farmerMove() : .zero)
         _ = game.drainEvents()
     }
     return game.wave
 }
 let reached = (0..<5).map { _ in simplePlayer() }.sorted()
 print("a simple player reached waves \(reached)")
-check(reached[2] >= 28 && reached[2] <= 50, "a simple player reaches about wave 30 to 50")
+check(reached[2] >= 26 && reached[2] <= 45, "a simple player reaches about wave 30 to 45")
 
 // Sound.
 check(SoundEffect.allCases.allSatisfy { effect in

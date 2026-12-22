@@ -1,6 +1,6 @@
 # Harvest Keep
 
-A portrait, endless arcade game for iOS 17+. Harvest wheat, stack it on your back, sell it at the machine, and spend the coins on defenders and castle upgrades while enemy waves get harder and then stay at peak difficulty.
+A portrait, endless arcade game for iOS 17+. Harvest wheat, stack it on your back, sell it at the machine, and spend the coins on defenders and castle upgrades while every enemy wave gets a little harder.
 
 Swift + SpriteKit, StoreKit 2 for gem packs and Google AdMob for interstitial and rewarded video ads. There is no server, account or custom API: gems and the best score are saved on the device. All art is drawn in code. The whole game works offline; only ads and gem purchases need a connection.
 
