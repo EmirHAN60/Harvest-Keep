@@ -71,7 +71,7 @@ final class WorldNode: SKNode {
         addChild(field)
         addChild(station)
         addChild(village)
-        village.show(level: simulation.villageLevel, roads: Array(simulation.openRoads))
+        village.show(level: simulation.villageLevel, towers: simulation.towers, skinTier: simulation.skinTier, roads: Array(simulation.openRoads))
         castle.position = IsoProjection.point(simulation.config.castle.position)
         castle.zPosition = IsoProjection.depth(simulation.config.castle.position)
         addChild(castle)
@@ -123,6 +123,7 @@ final class WorldNode: SKNode {
         ground.update(dt, rain: simulation.rain)
         field.update(dt, simulation: simulation)
         station.update(dt, queue: simulation.stationQueue, isHeroInside: simulation.isHeroInDropZone)
+        village.update(dt)
         updateHero(dt)
         updateFighters(dt)
         updateArrows()
@@ -207,12 +208,13 @@ final class WorldNode: SKNode {
         effects.summon(at: IsoProjection.point(ground), depth: IsoProjection.depth(ground), seconds: simulation.config.boss.summonSeconds)
     }
 
-    /// New houses, better walls and, on some levels, another road.
+    func showTowerShot(_ index: Int) { village.showShot(from: index) }
+
+    /// A new archer tower, better walls and, on some levels, another road.
     func showVillageGrown() {
         let roads = Array(simulation.openRoads)
         ground.showRoads(roads)
-        village.show(level: simulation.villageLevel, roads: roads)
-        for spot in village.newestBuildings {
+        for spot in village.show(level: simulation.villageLevel, towers: simulation.towers, skinTier: simulation.skinTier, roads: roads) {
             effects.burst(at: IsoProjection.point(spot, height: 30), depth: IsoProjection.depth(spot) + 20, color: Theme.coin, count: 22, speed: 160)
         }
     }
@@ -257,6 +259,8 @@ final class WorldNode: SKNode {
         addChild(hero)
         sparkle(at: simulation.heroPosition)
         for unit in simulation.units { sparkle(at: unit.position) }
+        village.upgradeTowers(skinTier: simulation.skinTier)
+        for tower in simulation.towers { sparkle(at: tower.position) }
     }
 
     func showSkill(_ skill: SkillKind) {

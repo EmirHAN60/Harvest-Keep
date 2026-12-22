@@ -40,8 +40,8 @@ extension GameSimulation {
         next.y = next.y.clamped(to: config.walkableMin.y...walkableMax.y)
         next = pushedOut(next, of: config.castle.position, radius: config.castle.radius + config.hero.radius)
         next = pushedOut(next, of: config.station.machinePosition, radius: config.station.machineRadius + config.hero.radius)
-        for building in config.village.buildings(at: villageLevel) {
-            next = pushedOut(next, of: building, radius: config.village.buildingRadius + config.hero.radius)
+        for tower in towers {
+            next = pushedOut(next, of: tower.position, radius: config.towers.radius + config.hero.radius)
         }
         heroPosition = next
     }

@@ -84,6 +84,12 @@ struct Projectile {
     }
 }
 
+/// An archer tower that shoots on its own.
+struct Tower {
+    let position: Vec2
+    var cooldown = 0.0
+}
+
 /// A coin that a fallen enemy left on the ground.
 struct LooseCoin {
     let id: Int
@@ -106,6 +112,7 @@ enum GameEvent {
     case splash(position: Vec2)
     case fighterDied(id: Int, kind: FighterKind, position: Vec2)
     case castleShot
+    case towerShot(index: Int)
     case castleHit(position: Vec2)
     case shieldBlocked(position: Vec2)
     case castleHealed

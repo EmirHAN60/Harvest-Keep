@@ -113,6 +113,7 @@ extension GameSimulation {
             }
         }
         updateCastleTower(dt)
+        updateTowers(dt)
         updateProjectiles(dt)
         removeDead()
         separate(units)
@@ -215,6 +216,23 @@ extension GameSimulation {
         castleCooldown = castle.attackInterval
         launch(from: castle.position, height: 100, at: target, damage: castleDamage, isCritical: false, speed: castle.projectileSpeed)
         emit(.castleShot)
+    }
+
+    /// Damage of one tower arrow with the current look.
+    var towerDamage: Double { config.towers.damage * pow(config.towers.damagePerTier, Double(skinTier)) }
+
+    private func updateTowers(_ dt: Double) {
+        let settings = config.towers
+        for index in towers.indices {
+            towers[index].cooldown = max(0, towers[index].cooldown - dt * alliedAttackSpeed)
+            let position = towers[index].position
+            guard towers[index].cooldown == 0,
+                  let target = nearest(to: position, in: enemies.filter(\.canBeHit)),
+                  target.position.distance(to: position) <= settings.range else { continue }
+            towers[index].cooldown = settings.attackInterval
+            launch(from: position, height: settings.shotHeight, at: target, damage: towerDamage, isCritical: false, speed: settings.projectileSpeed)
+            emit(.towerShot(index: index))
+        }
     }
 
     func attack(from attacker: Fighter, _ target: Fighter) {

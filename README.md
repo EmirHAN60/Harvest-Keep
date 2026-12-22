@@ -39,9 +39,9 @@ Haptics only work on a real iPhone.
 - Stand in the dashed square to turn bundles into coins.
 - The bottom row buys five soldiers: Militia, Archer, Guardian, Alchemist (splash damage) and Healer. The row above has castle repairs and upgrades.
 - **Guard / Attack** switches the army between holding the castle and moving up the roads.
-- Tap a soldier to control it. It hits harder and faster, while the farmer works alone at 65% speed. **Return to Farmer** switches back.
+- Tap a soldier to control it. It hits harder and faster, while the farmer works alone at 65% speed. The pickaxe button switches back.
 - Fallen enemies drop coins. They fly to you at the end of every wave, and you harvest twice as fast for 3 seconds.
-- Delivering 80, 220 and 420 bundles grows the village. It adds army places, and levels 2 and 3 open another enemy road.
+- Delivering 80, 220 and 420 bundles grows the village. Each step builds an archer tower that shoots on its own and adds army places, and levels 2 and 3 open another enemy road.
 - Every 10th wave brings a boss, announced by a horn.
 - Rainy evenings come and go. They only change the look.
 - Every castle upgrade changes how the castle looks, from a timber fort to a marble castle with golden roofs.
@@ -124,7 +124,7 @@ Gems are saved on the device only. Deleting the app deletes them, and Apple can'
 
 ## Make a new game from it
 
-1. Balance: edit `Sources/Config/GameConfig.swift`. Field and stack growth (`FieldConfig.stages`), unit and enemy stats, costs, skills, last stand offers, free gems, roads (`LaneConfig`), the village, bosses, weather, soldier control (`ControlConfig`) and `DifficultyConfig` are all there.
+1. Balance: edit `Sources/Config/GameConfig.swift`. Field and stack growth (`FieldConfig.stages`), unit and enemy stats, costs, skills, last stand offers, free gems, roads (`LaneConfig`), the village, archer towers (`TowerConfig`), bosses, weather, soldier control (`ControlConfig`) and `DifficultyConfig` are all there.
 2. Colors: edit `Sources/Config/Theme.swift`.
 3. Shapes: replace function bodies in `SpriteFactory.swift` (props), `CastleArt.swift` (castle levels) and `CharacterLook.swift` (characters). `SkinTier.swift` holds the colors and extras of each 10-wave look.
 4. Sounds: change the recipes in `Sources/Core/SoundSynth.swift`. There are no audio files.

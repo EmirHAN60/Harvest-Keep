@@ -202,17 +202,31 @@ struct VillageConfig {
     /// Delivered bundles needed for level 1, 2 and so on.
     var deliveries = [80, 220, 420]
     var armySlotsPerLevel = 2
-    // Level 1 brings the cottage, level 2 the well and second cottage, level 3 the watchtower.
-    var cottage = Vec2(7.4, 13.9)
-    var well = Vec2(9.4, 13.4)
-    var secondCottage = Vec2(9.0, 15.9)
-    var watchtower = Vec2(6.7, 16.2)
-    var buildingRadius = 0.7
+}
 
-    /// Buildings standing at `level`, which the hero has to walk around.
-    func buildings(at level: Int) -> [Vec2] {
-        [[], [cottage], [cottage, well, secondCottage], [cottage, well, secondCottage, watchtower]][min(level, 3)]
+/// Archer towers that the growing village builds. They shoot on their own and improve with every new look.
+struct TowerConfig {
+    struct Spot {
+        var position: Vec2
+        /// The village level that builds this tower.
+        var villageLevel: Int
     }
+
+    var spots = [
+        Spot(position: Vec2(7.4, 13.9), villageLevel: 1),
+        Spot(position: Vec2(9.4, 13.4), villageLevel: 2),
+        Spot(position: Vec2(6.7, 16.2), villageLevel: 3)
+    ]
+    var damage = 9.0
+    var attackInterval = 1.4
+    var range = 7.0
+    var projectileSpeed = 11.0
+    /// Where arrows leave the tower, in points above the ground.
+    var shotHeight = 72.0
+    /// Damage grows by this factor with every tier, so every 10 waves.
+    var damagePerTier = 1.4
+    /// The hero walks around this.
+    var radius = 0.6
 }
 
 struct BossConfig {
@@ -361,6 +375,7 @@ struct GameConfig {
     var lane = LaneConfig()
     var path = PathConfig()
     var village = VillageConfig()
+    var towers = TowerConfig()
     var boss = BossConfig()
     var control = ControlConfig()
     var loot = LootConfig()

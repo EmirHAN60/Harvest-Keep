@@ -25,6 +25,26 @@ enum IconFactory {
         return shape
     }
 
+    static func pickaxe() -> SKNode {
+        let head = CGMutablePath()
+        head.move(to: CGPoint(x: -17, y: 3))
+        head.addQuadCurve(to: CGPoint(x: 17, y: 3), control: CGPoint(x: 0, y: 23))
+        head.addQuadCurve(to: CGPoint(x: -17, y: 3), control: CGPoint(x: 0, y: 11))
+        head.closeSubpath()
+        let blade = SKShapeNode(path: head)
+        blade.fillColor = Theme.stone
+        blade.strokeColor = Theme.rock.shaded(0.6)
+        blade.lineWidth = 1.2
+        let icon = Shape.group([
+            Shape.roundedRect(CGRect(x: -2.6, y: -18, width: 5.2, height: 32), radius: 2.4, fill: Theme.wood),
+            Shape.roundedRect(CGRect(x: -2.6, y: -18, width: 1.8, height: 32), radius: 0.9, fill: Theme.wood.shaded(1.25)),
+            blade,
+            Shape.roundedRect(CGRect(x: -4.5, y: 7, width: 9, height: 9), radius: 2, fill: Theme.rock)
+        ])
+        icon.zRotation = -0.6
+        return icon
+    }
+
     static func pause() -> SKNode {
         Shape.group([-5, 5].map { (x: CGFloat) in
             Shape.roundedRect(CGRect(x: x - 2.5, y: -8, width: 5, height: 16), radius: 2, fill: Theme.text)

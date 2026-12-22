@@ -110,6 +110,21 @@ town.coins = 10_000
 while town.purchase(.unit(.militia)) {}
 check(town.units.count == town.armyCapacity && town.state(of: .unit(.militia)) == .maxedOut, "the army stops at its limit")
 
+// Archer towers.
+let fort = GameSimulation(config: sturdy, bestToBeat: 0)
+fort.delivered = sturdy.village.deliveries[2]
+run(fort, seconds: 0.1)
+check(fort.towers.count == sturdy.towers.spots.count, "a full village has every archer tower")
+var towerShots = 0
+for _ in 0..<1_200 {
+    fort.step(0.05, move: .zero)
+    for case .towerShot in fort.drainEvents() { towerShots += 1 }
+}
+check(towerShots > 0, "archer towers shoot at enemies")
+let firstTowerDamage = fort.towerDamage
+while fort.wave < 11, !fort.isOver { fort.step(0.05, move: .zero) }
+check(fort.isOver || fort.towerDamage > firstTowerDamage, "towers get stronger with every new look")
+
 // Healers and alchemists.
 let camp = GameSimulation(config: sturdy, bestToBeat: 0)
 camp.spawnUnit(.guardian)

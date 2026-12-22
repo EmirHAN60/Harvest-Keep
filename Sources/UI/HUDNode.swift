@@ -13,7 +13,7 @@ final class HUDNode: SKNode {
     private let buttons: [ActionButton]
     private let stanceButton: StanceButton
     private let releaseButton = SKNode()
-    private static let releaseSize = CGSize(width: 214, height: 46)
+    private static let releaseRadius: CGFloat = 30
     /// Height of all controls above the bottom safe area. The camera keeps the hero clear of them.
     static let trayHeight: CGFloat = 192
     private let skillButtons: [SkillButton]
@@ -120,7 +120,8 @@ final class HUDNode: SKNode {
         }
         buildScore(left: left, top: top)
         buildCoins(top: top)
-        buildReleaseButton(y: top - 100)
+        // Right above the tray, where the thumb rests.
+        buildReleaseButton(at: CGPoint(x: right - Self.releaseRadius, y: trayTop + 34 + Self.releaseRadius))
         buildCastleBar(left: left, right: right, y: top - 56)
         buildCarry(place: column(0, of: 4), y: pillY, height: pillHeight, baker: baker)
         buildMessages(size: size, bottom: bottom + Self.trayHeight + 6)
@@ -149,8 +150,7 @@ final class HUDNode: SKNode {
     }
 
     func isReleaseButton(at point: CGPoint) -> Bool {
-        !releaseButton.isHidden && abs(point.x - releaseButton.position.x) <= Self.releaseSize.width / 2 + 4
-            && abs(point.y - releaseButton.position.y) <= Self.releaseSize.height / 2 + 4
+        !releaseButton.isHidden && hypot(point.x - releaseButton.position.x, point.y - releaseButton.position.y) <= Self.releaseRadius + 8
     }
 
     func isStanceButton(at point: CGPoint) -> Bool { stanceButton.contains(hudPoint: point) }
@@ -320,31 +320,28 @@ final class HUDNode: SKNode {
         addChild(waveLabel)
     }
 
-    /// Shown only while the player steers a soldier.
-    private func buildReleaseButton(y: CGFloat) {
-        let size = Self.releaseSize
-        releaseButton.position = CGPoint(x: 0, y: y)
+    /// The pickaxe that leads back to the farmer. Shown only while the player steers a soldier.
+    private func buildReleaseButton(at center: CGPoint) {
+        let radius = Self.releaseRadius
+        releaseButton.position = center
         releaseButton.zPosition = 14
         releaseButton.isHidden = true
-        releaseButton.addChild(Shape.roundedRect(CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height),
-                                                 radius: 17, fill: Theme.panel, stroke: Theme.guide, lineWidth: 3))
-        let hat = Shape.group([
-            Shape.ellipse(width: 30, height: 10, fill: Theme.cropRipe, at: CGPoint(x: 0, y: -4)),
-            Shape.roundedRect(CGRect(x: -8, y: -4, width: 16, height: 10), radius: 5, fill: Theme.cropTip),
-            Shape.roundedRect(CGRect(x: -8, y: -4, width: 16, height: 3.5), radius: 1, fill: Theme.bundleBand)
-        ])
-        hat.position = CGPoint(x: -size.width / 2 + 25, y: 0)
-        hat.zPosition = 1
-        releaseButton.addChild(hat)
-        let title = Shape.label(L10n.controlling, size: 11, color: Theme.textDim)
-        title.position = CGPoint(x: 18, y: 11)
-        let action = Shape.label(L10n.returnToFarmer, size: 16)
-        action.position = CGPoint(x: 18, y: -6)
-        for label in [title, action] {
-            label.fit(width: size.width - 60)
-            label.zPosition = 1
-            releaseButton.addChild(label)
+        let back = Shape.ellipse(width: radius * 2, height: radius * 2, fill: Theme.panel)
+        back.strokeColor = Theme.guide
+        back.lineWidth = 3.5
+        let pickaxe = IconFactory.pickaxe()
+        pickaxe.zPosition = 1
+        let label = Shape.label(L10n.returnToFarmer, size: 11)
+        label.fit(width: 110)
+        label.zPosition = 2
+        let width = label.frame.width + 14
+        let plate = Shape.roundedRect(CGRect(x: -width / 2, y: -9, width: width, height: 18), radius: 9, fill: Theme.panel)
+        plate.zPosition = 1.5
+        for part in [plate, label] as [SKNode] {
+            // Lined up with the button's right edge, so long translations stay on the screen.
+            part.position = CGPoint(x: radius - width / 2, y: -radius - 13)
         }
+        for part in [back, pickaxe, plate, label] as [SKNode] { releaseButton.addChild(part) }
         addChild(releaseButton)
     }
 

@@ -43,6 +43,7 @@ final class GameSimulation {
     var castleLevel = 1
     var castleHP: Double
     var castleCooldown = 0.0
+    var towers: [Tower] = []
     var units: [Fighter] = []
     var enemies: [Fighter] = []
     var projectiles: [Projectile] = []
@@ -157,6 +158,8 @@ final class GameSimulation {
         let level = config.village.deliveries.filter { $0 <= delivered }.count
         guard level > villageLevel else { return }
         let roads = openRoads.count
+        let spots = config.towers.spots.filter { $0.villageLevel > villageLevel && $0.villageLevel <= level }
+        towers += spots.map { Tower(position: $0.position) }
         villageLevel = level
         emit(.villageGrown(level: level))
         if openRoads.count > roads { emit(.roadOpened) }

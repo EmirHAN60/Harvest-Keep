@@ -914,49 +914,49 @@
       }
     },
     "hud.village" : {
-      "comment" : "Shown when the village grows. The number is the new army limit.",
+      "comment" : "Shown when the growing village builds an archer tower. The number is the new army limit.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dorf gewachsen! Armeeplätze: %lld"
+            "value" : "Neuer Bogenturm! Armeeplätze: %lld"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your village grew! Army places: %lld"
+            "value" : "New archer tower! Army places: %lld"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¡Tu aldea creció! Tropas: %lld"
+            "value" : "¡Nueva torre de arqueros! Tropas: %lld"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le village grandit ! Armée : %lld"
+            "value" : "Nouvelle tour d’archers ! Armée : %lld"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "村が成長！兵の上限：%lld"
+            "value" : "弓の塔が完成！兵の上限：%lld"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A vila cresceu! Tropas: %lld"
+            "value" : "Nova torre de arqueiros! Tropas: %lld"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Köyün büyüdü! Asker yeri: %lld"
+            "value" : "Yeni okçu kulesi! Asker yeri: %lld"
           }
         }
       }

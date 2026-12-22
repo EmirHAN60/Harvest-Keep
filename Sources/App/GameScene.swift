@@ -502,6 +502,8 @@ final class GameScene: SKScene {
                 reactToDeath(of: kind)
             case .castleShot:
                 break
+            case .towerShot(let index):
+                world.showTowerShot(index)
             case .castleHit(let position):
                 world.showCastleHit(at: position)
                 sound.play(.castleHit, volume: 0.7, spacing: 0.15)
@@ -537,6 +539,7 @@ final class GameScene: SKScene {
                 haptics.play(.success)
             case .controlChanged:
                 world.showControlChange()
+                if simulation.controlledID != nil { hud.showToast(L10n.controlling, color: Theme.guide) }
                 sound.play(.possess, volume: 0.6)
                 haptics.play(.pickup)
             case .roadOpened:
