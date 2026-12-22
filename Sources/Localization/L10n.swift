@@ -19,6 +19,8 @@ enum L10n {
     static var privacy: String { String(localized: "pause.privacy", defaultValue: "Privacy choices") }
     static var lastStand: String { String(localized: "lastStand.title", defaultValue: "Last stand!") }
     static var lastStandHint: String { String(localized: "lastStand.hint", defaultValue: "The castle is about to fall. Call for help?") }
+    static var watchVideo: String { String(localized: "lastStand.video", defaultValue: "Or watch video") }
+    static var watch: String { String(localized: "lastStand.watch", defaultValue: "Watch") }
     static var fightOn: String { String(localized: "lastStand.decline", defaultValue: "Fight on alone") }
     static var shop: String { String(localized: "shop.title", defaultValue: "Gem shop") }
     static var shopNote: String { String(localized: "shop.note", defaultValue: "Gems pay for skills and last stand help.") }

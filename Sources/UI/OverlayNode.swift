@@ -2,7 +2,7 @@ import SpriteKit
 
 /// Everything a tap on a card can ask for. `GameScene` carries it out.
 enum CardAction: Equatable {
-    case resume, replay, openShop, closeShop, privacy
+    case resume, replay, openShop, closeShop, privacy, watchVideo
     case use(SkillKind)
     case boost(LastStandBoost.Kind)
     case buy(productID: String)

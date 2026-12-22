@@ -9,7 +9,7 @@ final class GroundNode: SKNode {
     private var scenery: [(sprite: SKSpriteNode, ground: Vec2)] = []
     private var yard: SKNode?
     private var clouds: [SKSpriteNode] = []
-    private static let windmill = Vec2(4.7, 11.6)
+    private static let windmill = Vec2(1.8, 7.6)
 
     init(simulation: GameSimulation, baker: TextureBaker) {
         config = simulation.config
@@ -54,7 +54,7 @@ final class GroundNode: SKNode {
         }
     }
 
-    private var yardMin: Vec2 { config.castle.position - Vec2(1.8, 1.8) }
+    private var yardMin: Vec2 { config.walkableMin - Vec2(0.4, 0.4) }
 
     // MARK: Land
 
@@ -67,11 +67,10 @@ final class GroundNode: SKNode {
             layers.append(Shape.soft(width: 230, height: 100, color: Theme.grass.shaded(1.16), alpha: 0.8, at: IsoProjection.point(patch)))
         }
 
-        let out = (config.lane.spawnPoint - config.castle.position).normalized
-        let side = Vec2(-out.y, out.x)
+        let out = config.lane.outward, side = config.lane.sideways
         func strip(from left: Double, to right: Double, color: UIColor) -> SKNode {
             let far = config.lane.spawnPoint + out * 14
-            let near = config.castle.position
+            let near = config.lane.endPoint
             return Shape.polygon([far + side * left, near + side * left, near + side * right, far + side * right]
                 .map { IsoProjection.point($0) }, fill: color)
         }
@@ -83,9 +82,9 @@ final class GroundNode: SKNode {
 
         // Pebbles and footprints, spread by a fixed pattern so every run looks the same.
         for index in 0..<46 {
-            let along = Double(index) * 0.42 - 1
+            let along = Double(index) * 0.42 + 1
             let across = Double((index * 29) % 41) / 41 * (half * 2) - half
-            let spot = IsoProjection.point(config.castle.position + out * (along + 2) + side * across)
+            let spot = IsoProjection.point(config.lane.endPoint + out * along + side * across)
             let size = CGFloat(5 + (index * 7) % 6)
             let color = index % 3 == 0 ? Theme.rock : Theme.laneEdge
             layers.append(Shape.ellipse(width: size, height: size * 0.55, fill: color.withAlphaComponent(0.8), at: spot))
@@ -162,24 +161,24 @@ final class GroundNode: SKNode {
                        Vec2(-3, 3.4), Vec2(3, -4), Vec2(24.5, 10.5), Vec2(6.2, 22.5), Vec2(4.9, 19.6), Vec2(20.5, 5)] {
             add(baker.sprite("pine", draw: SpriteFactory.pine), at: ground)
         }
-        for ground in [Vec2(5.2, 8.7), Vec2(9.6, 5), Vec2(2.9, 5.2), Vec2(20.2, 21.6), Vec2(22, 7.4), Vec2(7, 24.8)] {
+        for ground in [Vec2(5.2, 8.7), Vec2(13.2, 4.4), Vec2(2.9, 5.2), Vec2(20.2, 21.6), Vec2(22, 7.4), Vec2(7, 24.8)] {
             add(baker.sprite("rock", draw: SpriteFactory.rock), at: ground)
         }
         for ground in [Vec2(5.9, 14.6), Vec2(5.7, 15.5)] { add(baker.sprite("hay", draw: SpriteFactory.hayBale), at: ground) }
 
         // Torches light both sides of the enemy lane.
-        let out = (config.lane.spawnPoint - config.castle.position).normalized
-        let side = Vec2(-out.y, out.x) * (config.lane.halfWidth + 1.15)
-        for distance in stride(from: 3.4, through: 13, by: 3.2) {
+        let end = config.lane.endPoint
+        let side = config.lane.sideways * (config.lane.halfWidth + 0.95)
+        for distance in stride(from: 4.0, through: 13, by: 3) {
             for flank in [side, side * -1] {
-                add(baker.sprite("torch", draw: SpriteFactory.torch), at: config.castle.position + out * distance + flank)
+                add(baker.sprite("torch", draw: SpriteFactory.torch), at: end + config.lane.outward * distance + flank)
             }
         }
 
         // Grass tufts and flowers in a fixed scatter that keeps the lane and the first yard free.
         for index in 0..<150 {
             let ground = Vec2(Double((index * 47) % 331) / 10 - 5, Double((index * 83) % 337) / 10 - 5)
-            let isOnLane = abs(ground.x - ground.y) < 4.4 && ground.x < 10
+            let isOnLane = abs(ground.x - ground.y - end.x + end.y) < 3.6 && ground.x < 11
             let isInYard = ground.x > yardMin.x && ground.y > yardMin.y && ground.x < 19.5 && ground.y < 19.5
             guard !isOnLane, !isInYard else { continue }
             let variant = index % 9

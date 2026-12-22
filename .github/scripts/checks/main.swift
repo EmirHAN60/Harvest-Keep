@@ -52,9 +52,21 @@ while doomed.lastStandOffers == 0 && doomed.elapsed < 200 { doomed.step(0.05, mo
 check(doomed.lastStandOffers == 1 && doomed.castleHP >= 1 && !doomed.isOver, "last stand is offered before the castle falls")
 let royal = fragile.lastStand.boosts[2]
 let before = doomed.units.count
-doomed.apply(royal)
+doomed.apply(royal.rescue)
 check(doomed.units.count == before + 7 && doomed.castleHP > 3, "royal rescue adds 7 troops and repairs")
 check(Set(doomed.units.map(\.homeSlot)).count == doomed.units.count, "reinforcements get their own places")
+
+let video = GameSimulation(config: fragile, bestToBeat: 0)
+video.castleHP = 1
+video.apply(fragile.lastStand.videoReward)
+check(video.units.filter { $0.kind == .unit(.militia) }.count == 3 && video.castleHP == 2, "the video reward adds 3 militia and repairs 20%")
+
+// Enemies walk down the lane, turn, and reach the castle.
+var peaceful = GameConfig.standard
+peaceful.castle.damage = 0
+let siege = GameSimulation(config: peaceful, bestToBeat: 0)
+run(siege, seconds: 45)
+check(siege.castleHP < siege.castleMaxHP, "enemies reach the castle from the lane")
 
 // Skills.
 let magic = GameSimulation(config: sturdy, bestToBeat: 0)

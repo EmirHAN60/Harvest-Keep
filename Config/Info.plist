@@ -11,9 +11,14 @@
 	<key>HarvestKeepMonetization</key>
 	<dict>
 		<!-- AdMob interstitial unit ID (contains a slash). This one is Google's public iOS test unit.
-		     An empty string turns ads off. -->
+		     An empty string turns interstitials off. -->
 		<key>InterstitialAdUnitID</key>
 		<string>ca-app-pub-3940256099942544/4411468910</string>
+
+		<!-- AdMob rewarded unit ID, for "Or watch video" in the last stand. This one is Google's public iOS test unit.
+		     An empty string removes that offer. -->
+		<key>RewardedAdUnitID</key>
+		<string>ca-app-pub-3940256099942544/1712485313</string>
 
 		<!-- Gem packs, smallest first. Product IDs must match App Store Connect and HarvestKeep.storekit.
 		     Prices are set in App Store Connect, not here. -->

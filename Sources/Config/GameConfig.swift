@@ -53,7 +53,7 @@ struct StationConfig {
 }
 
 struct CastleConfig {
-    var position = Vec2(9, 9)
+    var position = Vec2(7.2, 10)
     var radius = 1.5
     var maxHP = 2000.0
     var damage = 9.0
@@ -82,7 +82,7 @@ struct FighterStats {
 
 struct UnitConfig {
     var cost: Int
-    /// How far in front of the castle this unit waits.
+    /// How far up the lane, counted from its end, this unit waits.
     var rallyDistance: Double
     var stats: FighterStats
 }
@@ -98,18 +98,27 @@ struct EnemyConfig {
 
 struct ArmyConfig {
     var capacity = 12
-    /// Units engage enemies that come this close to the castle.
-    var guardRadius = 6.5
+    /// Units engage enemies that come this close to the end of the lane.
+    var guardRadius = 5.0
     var slotsPerRow = 4
     var slotSpacing = 1.0
 }
 
 struct LaneConfig {
-    var spawnPoint = Vec2(-1, -1)
-    var halfWidth = 1.8
+    var spawnPoint = Vec2(-0.2, -2.4)
+    /// The lane ends beside the castle, not behind it, so the castle never hides the fight.
+    var endPoint = Vec2(9.7, 7.5)
+    /// Enemies this close to the end of the lane turn towards the castle.
+    var turnDistance = 0.6
+    var halfWidth = 1.5
     /// Enemies attack units inside this distance instead of walking on.
     var enemyAggroRadius = 1.7
     var maxEnemiesAlive = 45
+
+    /// Unit vector from the end of the lane towards the enemy spawn.
+    var outward: Vec2 { (spawnPoint - endPoint).normalized }
+    /// Unit vector across the lane.
+    var sideways: Vec2 { Vec2(-outward.y, outward.x) }
 }
 
 struct DifficultyConfig {
@@ -146,15 +155,21 @@ struct SkillConfig {
     var cooldown: Double
 }
 
-/// One offer on the last stand card.
+/// Help that arrives in the last stand.
+struct Rescue {
+    /// Extra troops. They may exceed the normal army limit.
+    var troops: [(unit: UnitKind, count: Int)]
+    /// Share of the castle's full health that gets repaired.
+    var healFraction: Double
+}
+
+/// One gem offer on the last stand card.
 struct LastStandBoost {
     enum Kind: String, CaseIterable { case archers, guardians, royal }
 
     var kind: Kind
     var gemCost: Int
-    /// Extra troops. They may exceed the normal army limit.
-    var troops: [(unit: UnitKind, count: Int)]
-    var healFraction: Double
+    var rescue: Rescue
 }
 
 struct LastStandConfig {
@@ -162,10 +177,12 @@ struct LastStandConfig {
     var triggerFraction = 0.25
     var offersPerRun = 1
     var boosts = [
-        LastStandBoost(kind: .archers, gemCost: 90, troops: [(.archer, 5)], healFraction: 0.25),
-        LastStandBoost(kind: .guardians, gemCost: 140, troops: [(.guardian, 3)], healFraction: 0.25),
-        LastStandBoost(kind: .royal, gemCost: 240, troops: [(.archer, 4), (.guardian, 3)], healFraction: 0.6)
+        LastStandBoost(kind: .archers, gemCost: 90, rescue: Rescue(troops: [(.archer, 5)], healFraction: 0.25)),
+        LastStandBoost(kind: .guardians, gemCost: 140, rescue: Rescue(troops: [(.guardian, 3)], healFraction: 0.25)),
+        LastStandBoost(kind: .royal, gemCost: 240, rescue: Rescue(troops: [(.archer, 4), (.guardian, 3)], healFraction: 0.6))
     ]
+    /// The free offer: paid with a rewarded video instead of gems.
+    var videoReward = Rescue(troops: [(.militia, 3)], healFraction: 0.2)
 }
 
 struct GemConfig {
@@ -204,21 +221,21 @@ struct GameConfig {
     var feel = FeelConfig()
 
     /// Back corner of the area the hero can walk in. The front corner follows the field size.
-    var walkableMin = Vec2(6.2, 6.2)
+    var walkableMin = Vec2(5.8, 5.8)
     var heroStart = Vec2(11, 13.6)
 
     var units: [UnitKind: UnitConfig] = [
         .militia: UnitConfig(
-            cost: 50, rallyDistance: 4.6,
+            cost: 50, rallyDistance: 2.9,
             stats: FighterStats(maxHP: 60, damage: 9, attackInterval: 0.7, range: 0.75, moveSpeed: 2.4, radius: 0.32)
         ),
         .archer: UnitConfig(
-            cost: 90, rallyDistance: 3.7,
+            cost: 90, rallyDistance: 2.0,
             stats: FighterStats(maxHP: 38, damage: 13, attackInterval: 1.0, range: 5.2, moveSpeed: 2.2, radius: 0.3,
                                 projectileSpeed: 10)
         ),
         .guardian: UnitConfig(
-            cost: 180, rallyDistance: 5.2,
+            cost: 180, rallyDistance: 3.5,
             stats: FighterStats(maxHP: 240, damage: 22, attackInterval: 1.1, range: 0.9, moveSpeed: 1.9, radius: 0.42)
         )
     ]
@@ -246,7 +263,7 @@ struct GameConfig {
         .shield: SkillConfig(gemCost: 50, duration: 10, cooldown: 30)
     ]
     var meteorDamage = 260.0
-    /// The meteor hits every enemy this close to the castle.
+    /// The meteor hits every enemy this close to the end of the lane.
     var meteorRadius = 10.5
     var rageAttackSpeed = 2.0
     var goldRushMultiplier = 2

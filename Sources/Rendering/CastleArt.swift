@@ -242,14 +242,14 @@ enum CastleArt {
         return Shape.group(parts)
     }
 
-    /// The gate faces the farm on the left wall, a round window decorates the right one.
+    /// The gate is on the right wall, towards the lane.
     private static func gate(level: Int) -> SKNode {
         let z: CGFloat = level == 1 ? 17 : 24
         func door(_ inset: Double, _ top: CGFloat, _ color: UIColor) -> SKNode {
             let u = 0.3 - inset
             return Shape.polygon([
-                onFace(.left, half: 1.05, -u, 0), onFace(.left, half: 1.05, u, 0), onFace(.left, half: 1.05, u, top - 6),
-                onFace(.left, half: 1.05, u * 0.5, top), onFace(.left, half: 1.05, -u * 0.5, top), onFace(.left, half: 1.05, -u, top - 6)
+                onFace(.right, half: 1.05, -u, 0), onFace(.right, half: 1.05, u, 0), onFace(.right, half: 1.05, u, top - 6),
+                onFace(.right, half: 1.05, u * 0.5, top), onFace(.right, half: 1.05, -u * 0.5, top), onFace(.right, half: 1.05, -u, top - 6)
             ], fill: color)
         }
         var parts: [SKNode] = [
@@ -258,15 +258,15 @@ enum CastleArt {
         ]
         if level >= 3 {
             for u in [-0.12, 0, 0.12] {
-                parts.append(Shape.line([onFace(.left, half: 1.05, u, 1), onFace(.left, half: 1.05, u, z - 6)], color: Theme.steel.shaded(0.7), width: 1.5))
+                parts.append(Shape.line([onFace(.right, half: 1.05, u, 1), onFace(.right, half: 1.05, u, z - 6)], color: Theme.steel.shaded(0.7), width: 1.5))
             }
-            parts.append(Shape.line([onFace(.left, half: 1.05, -0.22, z * 0.45), onFace(.left, half: 1.05, 0.22, z * 0.45)], color: Theme.steel.shaded(0.7), width: 1.5))
+            parts.append(Shape.line([onFace(.right, half: 1.05, -0.22, z * 0.45), onFace(.right, half: 1.05, 0.22, z * 0.45)], color: Theme.steel.shaded(0.7), width: 1.5))
         }
         return Shape.group(parts)
     }
 
     private static func banner(on face: Face, color: UIColor, top: CGFloat) -> SKNode {
-        let center = face == .left ? 0.52 : 0.0
+        let center = face == .left ? 0.0 : 0.52
         func point(_ u: Double, _ z: CGFloat) -> CGPoint { onFace(face, half: 1.06, center + u, z) }
         return Shape.group([
             Shape.polygon([point(-0.13, top), point(0.13, top), point(0.13, top - 26), point(0, top - 20), point(-0.13, top - 26)], fill: color),

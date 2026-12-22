@@ -138,7 +138,7 @@ final class GameScene: SKScene {
         let isNewBest = services.profile.submit(simulation.score)
         haptics.play(.failure)
         showGameOver(isNewBest: isNewBest)
-        if let presenter { services.ads.askForConsentIfNeeded(from: presenter) }
+        if let presenter { services.consent.askIfNeeded(from: presenter) }
     }
 
     private func showGameOver(isNewBest: Bool) {
@@ -158,7 +158,7 @@ final class GameScene: SKScene {
     private func pauseRun() {
         guard phase == .playing else { return }
         phase = .paused
-        show(.paused(size: size, gems: services.profile.gems, showsPrivacy: services.ads.needsPrivacyButton), guardedFor: 0)
+        show(.paused(size: size, gems: services.profile.gems, showsPrivacy: services.consent.needsPrivacyButton), guardedFor: 0)
     }
 
     private func resumeRun() {
@@ -223,12 +223,30 @@ final class GameScene: SKScene {
         phase = .paused
         isLastStand = true
         haptics.play(.failure)
-        show(.lastStand(size: size, boosts: config.lastStand.boosts, gems: services.profile.gems), guardedFor: config.feel.spendGuardSeconds)
+        // Without a loaded video, for example offline, the card simply leaves that row out.
+        let videoReward = services.video.isReady ? config.lastStand.videoReward : nil
+        show(.lastStand(size: size, boosts: config.lastStand.boosts, videoReward: videoReward, gems: services.profile.gems),
+             guardedFor: config.feel.spendGuardSeconds)
+    }
+
+    /// Help arrives only after the whole video. Closing it early leads back to the card.
+    private func watchVideo() {
+        isShowingAd = true
+        services.video.show(from: presenter) { [weak self] isRewardEarned in
+            guard let self else { return }
+            isShowingAd = false
+            services.ads.pacing.adShown(at: Date())
+            guard isRewardEarned else { return offerLastStand() }
+            isLastStand = false
+            simulation.apply(config.lastStand.videoReward)
+            haptics.play(.success)
+            resumeRun()
+        }
     }
 
     private func buyBoost(_ kind: LastStandBoost.Kind) {
         guard let boost = config.lastStand.boosts.first(where: { $0.kind == kind }), services.profile.spend(boost.gemCost) else { return }
-        simulation.apply(boost)
+        simulation.apply(boost.rescue)
         haptics.play(.success)
         resumeRun()
     }
@@ -303,7 +321,7 @@ final class GameScene: SKScene {
         case .openShop: openShop()
         case .closeShop: closeShop()
         case .privacy:
-            if let presenter { services.ads.showPrivacyOptions(from: presenter) }
+            if let presenter { services.consent.showPrivacyOptions(from: presenter) }
         case .use(let skill):
             explainedSkill = nil
             resumeRun()
@@ -311,6 +329,7 @@ final class GameScene: SKScene {
         case .boost(let kind):
             isLastStand = false
             buyBoost(kind)
+        case .watchVideo: watchVideo()
         case .buy(let productID): buy(productID)
         }
     }
@@ -366,7 +385,8 @@ final class GameScene: SKScene {
         let panelBottom = (size.height / 2 - insets.top - 78) * zoom
         let buttonTop = (size.height / 2 - insets.bottom - 150) * zoom
         let relaxed = hero.y + (front.y - hero.y) * 0.4
-        return CGPoint(x: hero.x + (front.x - hero.x) * 0.35,
+        let reach = 110 * zoom
+        return CGPoint(x: front.x.clamped(to: hero.x - reach...hero.x + reach),
                        y: min(max(relaxed, front.y - panelBottom), hero.y + buttonTop))
     }
 

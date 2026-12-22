@@ -3,6 +3,13 @@ import SpriteKit
 /// A small animated character: walk cycle, facing, weapon swing, hit flash and health bar.
 @MainActor
 final class CharacterNode: SKNode {
+    /// Colors the health bar and the ring on the ground, so both sides stay easy to tell apart in a crowd.
+    enum Team: String {
+        case ally, enemy
+
+        @MainActor var color: UIColor { self == .ally ? Theme.positive : Theme.danger }
+    }
+
     private let rig = SKNode()
     private let legs: [SKSpriteNode]
     private let torso: SKSpriteNode
@@ -21,7 +28,8 @@ final class CharacterNode: SKNode {
     private static let swingSeconds: CGFloat = 0.2
     private static let popSeconds: CGFloat = 0.25
 
-    init(look: CharacterLook, baker: TextureBaker, barColor: UIColor = Theme.positive) {
+    /// The hero has no team, and so no ring.
+    init(look: CharacterLook, baker: TextureBaker, team: Team? = nil) {
         baseScale = look.scale
         legs = [-4, 4].map { (x: CGFloat) in
             let leg = baker.sprite("leg") { look.drawLeg() }
@@ -30,13 +38,24 @@ final class CharacterNode: SKNode {
         }
         torso = baker.sprite("torso.\(look.name).\(look.tier.key)") { look.drawTorso() }
         weapon = baker.sprite("weapon.\(look.weapon.rawValue).\(look.tier.key)") { look.drawWeapon() }
-        barFill = SKSpriteNode(color: barColor, size: CGSize(width: 26, height: 3))
+        barFill = SKSpriteNode(color: team?.color ?? Theme.positive, size: CGSize(width: 26, height: 3))
         super.init()
 
         let shadow = baker.sprite("shadow") { Shape.group([Shape.soft(width: 38, height: 20, alpha: 0.5)]) }
         shadow.setScale(look.scale)
         shadow.zPosition = -0.3
         addChild(shadow)
+        if let team {
+            let ring = baker.sprite("ring.\(team.rawValue)") {
+                let ellipse = Shape.ellipse(width: 40, height: 20, fill: team.color.withAlphaComponent(0.28))
+                ellipse.strokeColor = team.color
+                ellipse.lineWidth = 2
+                return Shape.group([ellipse])
+            }
+            ring.setScale(look.scale)
+            ring.zPosition = -0.25
+            addChild(ring)
+        }
         addChild(rig)
         for leg in legs {
             leg.zPosition = 0.02

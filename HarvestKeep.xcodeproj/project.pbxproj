@@ -52,6 +52,9 @@
 		551FF3B23B29E9C753874753D2FF5BD8 /* GameServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DE51E84C0BF5A0102BFFCAC31F8A6BB /* GameServices.swift */; };
 		A341B76110E11521CD9AAC1381BD212B /* GemStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF6A6E7A776C0CF76873149ACB8483EA /* GemStore.swift */; };
 		E5C39E5BD381C64FDDB966B45598C76A /* InterstitialAds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3F1F8DA606AF5412F31B2F21BD00BD /* InterstitialAds.swift */; };
+		44076437029A91F85CCD1E4F71527BA0 /* AdSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16E5CB2DFD6784EB1630E3D69AE43260 /* AdSlot.swift */; };
+		E69BA17051A4CAB7F45040C265AF09D3 /* RewardedVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EC5CC2F07B68EC185C9246C1AFD57A6 /* RewardedVideo.swift */; };
+		978C69049FE26867722778A1EDA08535 /* AdConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0933D2CA3B6EF49369EC8465D61BB271 /* AdConsent.swift */; };
 		F4DA61C6D440127EB8CE22ECCF138593 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = A6EE1889377EC262CFCEF2B638B2FCCC /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
@@ -102,6 +105,9 @@
 		4DE51E84C0BF5A0102BFFCAC31F8A6BB /* GameServices.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameServices.swift; sourceTree = "<group>"; };
 		CF6A6E7A776C0CF76873149ACB8483EA /* GemStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GemStore.swift; sourceTree = "<group>"; };
 		0B3F1F8DA606AF5412F31B2F21BD00BD /* InterstitialAds.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InterstitialAds.swift; sourceTree = "<group>"; };
+		16E5CB2DFD6784EB1630E3D69AE43260 /* AdSlot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdSlot.swift; sourceTree = "<group>"; };
+		2EC5CC2F07B68EC185C9246C1AFD57A6 /* RewardedVideo.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RewardedVideo.swift; sourceTree = "<group>"; };
+		0933D2CA3B6EF49369EC8465D61BB271 /* AdConsent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdConsent.swift; sourceTree = "<group>"; };
 		161E98AF8EBE92CAF91B2FFA4A62241E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2277CA45C529494F2D6DC9951C89911B /* HarvestKeep.storekit */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = HarvestKeep.storekit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -264,6 +270,9 @@
 				4DE51E84C0BF5A0102BFFCAC31F8A6BB /* GameServices.swift */,
 				CF6A6E7A776C0CF76873149ACB8483EA /* GemStore.swift */,
 				0B3F1F8DA606AF5412F31B2F21BD00BD /* InterstitialAds.swift */,
+				16E5CB2DFD6784EB1630E3D69AE43260 /* AdSlot.swift */,
+				2EC5CC2F07B68EC185C9246C1AFD57A6 /* RewardedVideo.swift */,
+				0933D2CA3B6EF49369EC8465D61BB271 /* AdConsent.swift */,
 			);
 			name = Services;
 			path = Services;
@@ -401,6 +410,9 @@
 				551FF3B23B29E9C753874753D2FF5BD8 /* GameServices.swift in Sources */,
 				A341B76110E11521CD9AAC1381BD212B /* GemStore.swift in Sources */,
 				E5C39E5BD381C64FDDB966B45598C76A /* InterstitialAds.swift in Sources */,
+				44076437029A91F85CCD1E4F71527BA0 /* AdSlot.swift in Sources */,
+				E69BA17051A4CAB7F45040C265AF09D3 /* RewardedVideo.swift in Sources */,
+				978C69049FE26867722778A1EDA08535 /* AdConsent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

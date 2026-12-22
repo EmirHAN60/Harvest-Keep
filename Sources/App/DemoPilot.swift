@@ -6,6 +6,7 @@ import Foundation
 /// - `-demo`: a normal run. `-demoLoss`: a weak castle that falls quickly.
 /// - `-demoWave 21 -demoCastle 5`: start later, with a bigger castle.
 /// - `-demoLastStand`, `-demoShop`, `-demoSkill frost`: stop on that card.
+/// - `-demoVideo`: tap "Or watch video" in the last stand.
 /// - `-demoAds`: replay after every loss and allow an ad each time.
 struct DemoPilot {
     private enum Mode: String { case win = "-demo", loss = "-demoLoss" }
@@ -14,6 +15,7 @@ struct DemoPilot {
     private let startWave: Int
     private let castleLevel: Int
     private let staysOnLastStand: Bool
+    private let watchesVideo: Bool
     private let replays: Bool
     let opensShop: Bool
     let explainedSkill: SkillKind?
@@ -31,6 +33,7 @@ struct DemoPilot {
         startWave = value(after: "-demoWave").flatMap(Int.init) ?? 1
         castleLevel = value(after: "-demoCastle").flatMap(Int.init) ?? 1
         staysOnLastStand = arguments.contains("-demoLastStand")
+        watchesVideo = arguments.contains("-demoVideo")
         replays = arguments.contains("-demoAds")
         opensShop = arguments.contains("-demoShop")
         explainedSkill = value(after: "-demoSkill").flatMap(SkillKind.init(rawValue:))
@@ -55,6 +58,7 @@ struct DemoPilot {
     /// Taps cards that would otherwise wait for a player.
     func answer(isOver: Bool, isLastStand: Bool, age: Double) -> CardAction? {
         guard age > 3 else { return nil }
+        if isLastStand, watchesVideo { return .watchVideo }
         if isLastStand, !staysOnLastStand { return .resume }
         if isOver, replays { return .replay }
         return nil

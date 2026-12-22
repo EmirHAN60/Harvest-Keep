@@ -59,6 +59,9 @@ start -demo -demoWave 11 -demoCastle 4 -AppleLanguages "(tr)" -AppleLocale tr_TR
 start -demoLoss -demoLastStand -AppleLanguages "(tr)" -AppleLocale tr_TR; sleep 40; shot 15-last-stand-turkish
 check_running "cards"
 
+start -demoLoss -demoVideo; sleep 50; shot 17-video
+check_running "video"
+
 # Loses, taps Replay and should land on Google's test ad.
 start -demoLoss -demoAds
 for second in 40 50 60; do sleep $((second == 40 ? 40 : 10)); shot "16-ad-${second}s"; done

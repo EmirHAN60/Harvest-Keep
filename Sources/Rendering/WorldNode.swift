@@ -88,7 +88,9 @@ final class WorldNode: SKNode {
     var heroPoint: CGPoint { IsoProjection.point(simulation.heroPosition) }
 
     /// The part of the lane where the fighting happens. The camera keeps it below the top panels.
-    var frontPoint: CGPoint { IsoProjection.point(simulation.config.castle.position, height: 205) }
+    var frontPoint: CGPoint {
+        IsoProjection.point((simulation.config.castle.position + simulation.config.lane.endPoint) * 0.5, height: 205)
+    }
 
     var skinTier: Int { simulation.skinTier }
 
@@ -187,10 +189,10 @@ final class WorldNode: SKNode {
     }
 
     func showSkill(_ skill: SkillKind) {
-        let castle = simulation.config.castle.position
         switch skill {
         case .meteor:
-            let targets = simulation.enemies.map(\.position).filter { $0.distance(to: castle) <= simulation.config.meteorRadius }
+            let front = simulation.config.lane.endPoint
+            let targets = simulation.enemies.map(\.position).filter { $0.distance(to: front) <= simulation.config.meteorRadius }
             for target in targets.prefix(14) {
                 let sprite = baker.sprite("meteor", draw: SpriteFactory.meteor)
                 sprite.zPosition = 870
@@ -304,9 +306,9 @@ final class WorldNode: SKNode {
             if body.tier == fighter.skinTier { return body.node }
             body.node.removeFromParent()
         }
-        var barColor = Theme.positive
-        if case .enemy = fighter.kind { barColor = Theme.danger }
-        let node = CharacterNode(look: .fighter(fighter.kind, tier: fighter.skinTier), baker: baker, barColor: barColor)
+        var team = CharacterNode.Team.ally
+        if case .enemy = fighter.kind { team = .enemy }
+        let node = CharacterNode(look: .fighter(fighter.kind, tier: fighter.skinTier), baker: baker, team: team)
         node.pop()
         fighters[fighter.id] = Body(node: node, tier: fighter.skinTier)
         addChild(node)

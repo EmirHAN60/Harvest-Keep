@@ -2,7 +2,7 @@
 
 A portrait, endless arcade game for iOS 17+. Harvest wheat, stack it on your back, sell it at the machine, and spend the coins on defenders and castle upgrades while enemy waves get harder and then stay at peak difficulty.
 
-Swift + SpriteKit, StoreKit 2 for gem packs and Google AdMob for interstitial ads. There is no server, account or custom API: gems and the best score are saved on the device. All art is drawn in code. The whole game works offline; only ads and gem purchases need a connection.
+Swift + SpriteKit, StoreKit 2 for gem packs and Google AdMob for interstitial and rewarded video ads. There is no server, account or custom API: gems and the best score are saved on the device. All art is drawn in code. The whole game works offline; only ads and gem purchases need a connection.
 
 ## Run it (Xcode only, no XcodeGen)
 
@@ -41,7 +41,7 @@ Haptics only work on a real iPhone.
 - Every castle upgrade changes how the castle looks, from a timber fort to a marble castle with golden roofs.
 - Every 10 waves your people and the arriving enemies change their look. The change is only visual.
 - The five round buttons are skills. They cost gems: Frost nova, Meteor rain, Battle rage, Gold rush and Magic shield. The first use of each one shows an explanation.
-- When the castle drops to 25% health, the game pauses once per run and offers extra troops for gems.
+- When the castle drops to 25% health, the game pauses once per run and offers extra troops for gems, or 3 militia and a small repair for watching a video. The video offer only appears when a video has loaded.
 - You start with 150 gems and get 10 more every 5 waves. More are sold in the gem shop.
 - When the castle falls, tap once to replay. Coins, troops and upgrades reset. Gems and the best score stay.
 
@@ -55,20 +55,23 @@ In the **HarvestKeep** target under **Signing & Capabilities**, choose your **Te
 
 ### 2. AdMob
 
-1. In [AdMob](https://admob.google.com), add an iOS app and create one **Interstitial** ad unit.
-2. In `Config/Info.plist`, replace these two values:
+1. In [AdMob](https://admob.google.com), add an iOS app and create two ad units: one **Interstitial** and one **Rewarded**.
+2. In `Config/Info.plist`, replace these three values:
 
 | Key | Test value to replace | Looks like |
 | --- | --- | --- |
 | `GADApplicationIdentifier` | `ca-app-pub-3940256099942544~1458002511` | App ID, with a `~` |
 | `HarvestKeepMonetization > InterstitialAdUnitID` | `ca-app-pub-3940256099942544/4411468910` | Ad unit ID, with a `/` |
+| `HarvestKeepMonetization > RewardedAdUnitID` | `ca-app-pub-3940256099942544/1712485313` | Ad unit ID, with a `/` |
 
 3. In AdMob under **Privacy & messaging**, publish a European regulations message. The game asks for consent where it is required. Until such a message exists, players there may see no ads.
 4. Never tap your own live ads. Register your iPhone as a [test device](https://developers.google.com/admob/ios/test-ads) first.
 
-The app must always contain a valid `GADApplicationIdentifier`, or the ads SDK stops it at launch. To turn ads off, leave `InterstitialAdUnitID` empty.
+The app must always contain a valid `GADApplicationIdentifier`, or the ads SDK stops it at launch. To turn ads off, leave `InterstitialAdUnitID` and `RewardedAdUnitID` empty.
 
-How often ads appear is set in `Sources/Core/AdPacing.swift`: only after pressing **Replay**, at most after every second run, with at least 3 minutes in between.
+What the video gives is `LastStandConfig.videoReward` in `Sources/Config/GameConfig.swift`. Any reward amount set in AdMob is ignored.
+
+How often interstitials appear is set in `Sources/Core/AdPacing.swift`: only after pressing **Replay**, at most after every second run, with at least 3 minutes in between. A rewarded video counts too.
 
 ### 3. Gem packs
 
@@ -105,7 +108,7 @@ Gems are saved on the device only. Deleting the app deletes them, and Apple can'
 | `Config` | `Info.plist` (AdMob and product IDs) and `HarvestKeep.storekit` (fake shop for Xcode) |
 | `Sources/Config` | `GameConfig` (all gameplay numbers and gem prices), `Theme` (colors, font), `MonetizationConfig` (reads `Info.plist`) |
 | `Sources/Core` | Game rules, saved profile and ad pacing, with no SpriteKit dependency |
-| `Sources/Services` | AdMob interstitials and the StoreKit 2 gem store |
+| `Sources/Services` | Privacy consent, AdMob interstitials and rewarded videos, and the StoreKit 2 gem store |
 | `Sources/Rendering` | Isometric projection, procedural art, characters, particles, haptics |
 | `Sources/Input` | Virtual joystick |
 | `Sources/UI` | HUD, purchase and skill buttons, and all cards, including the shop |

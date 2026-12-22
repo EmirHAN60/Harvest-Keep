@@ -4,17 +4,13 @@ extension GameSimulation {
     var castleMaxHP: Double { config.castle.maxHP + Double(castleLevel - 1) * config.castle.hpPerLevel }
     var castleDamage: Double { config.castle.damage * pow(config.castle.damageGrowthPerLevel, Double(castleLevel - 1)) }
 
-    /// Unit vector from the castle towards the enemy spawn.
-    private var laneOut: Vec2 { (config.lane.spawnPoint - config.castle.position).normalized }
-    private var laneSide: Vec2 { Vec2(-laneOut.y, laneOut.x) }
-
     // MARK: Spawning
 
     func spawnUnit(_ kind: UnitKind) {
         let taken = Set(units.map(\.homeSlot))
         // Gem reinforcements may exceed the army limit, so look past it for a free spot.
         let slot = (0...units.count).first { !taken.contains($0) } ?? 0
-        let gate = config.castle.position + laneOut * (config.castle.radius + 0.3)
+        let gate = config.castle.position + Vec2(config.castle.radius + 0.3, 0)
         units.append(Fighter(id: nextID(), kind: .unit(kind), stats: config.unit(kind).stats,
                              homeSlot: slot, laneOffset: 0, skinTier: skinTier, position: gate))
         emit(.unitSpawned(position: gate))
@@ -33,7 +29,7 @@ extension GameSimulation {
         stats.damage *= curve.damageMultiplier(level: level)
         let offset = Double.random(in: -config.lane.halfWidth...config.lane.halfWidth)
         enemies.append(Fighter(id: nextID(), kind: .enemy(kind), stats: stats, homeSlot: 0, laneOffset: offset, skinTier: skinTier,
-                               position: config.lane.spawnPoint + laneSide * offset))
+                               position: config.lane.spawnPoint + config.lane.sideways * offset))
     }
 
     private func randomEnemyKind(level: Double) -> EnemyKind {
@@ -63,7 +59,7 @@ extension GameSimulation {
     private func updateUnit(_ unit: Fighter, _ dt: Double) {
         unit.attackCooldown = max(0, unit.attackCooldown - dt * alliedAttackSpeed)
         let threats = enemies.filter {
-            $0.isAlive && $0.position.distance(to: config.castle.position) <= config.army.guardRadius
+            $0.isAlive && $0.position.distance(to: config.lane.endPoint) <= config.army.guardRadius
         }
         guard let target = nearest(to: unit.position, in: threats) else {
             walk(unit, to: rallyPoint(for: unit), stopAt: 0.12, dt)
@@ -93,6 +89,13 @@ extension GameSimulation {
             return
         }
 
+        let lane = config.lane
+        let fromEnd = enemy.position - lane.endPoint
+        if fromEnd.x * lane.outward.x + fromEnd.y * lane.outward.y > lane.turnDistance {
+            walk(enemy, to: lane.endPoint + lane.sideways * enemy.laneOffset, stopAt: 0.1, dt)
+            return
+        }
+
         let castle = config.castle
         if enemy.position.distance(to: castle.position) <= castle.radius + enemy.stats.range {
             enemy.velocity = .zero
@@ -106,7 +109,8 @@ extension GameSimulation {
                 emit(.castleHit(position: impact))
             }
         } else {
-            walk(enemy, to: castle.position + laneSide * (enemy.laneOffset * 0.6), stopAt: 0.1, dt)
+            // Spreads the attackers along the castle's gate wall.
+            walk(enemy, to: castle.position + lane.outward * (enemy.laneOffset * 0.6 - 0.6), stopAt: 0.1, dt)
         }
     }
 
@@ -183,7 +187,7 @@ extension GameSimulation {
         let row = unit.homeSlot / army.slotsPerRow
         let side = (Double(column) - Double(army.slotsPerRow - 1) / 2) * army.slotSpacing
         let distance = config.unit(kind).rallyDistance + Double(row) * 0.35
-        return config.castle.position + laneOut * distance + laneSide * side
+        return config.lane.endPoint + config.lane.outward * distance + config.lane.sideways * side
     }
 
     private func walk(_ fighter: Fighter, to destination: Vec2, stopAt tolerance: Double, _ dt: Double) {
@@ -208,7 +212,7 @@ extension GameSimulation {
                 let offset = b.position - a.position
                 let gap = a.stats.radius + b.stats.radius
                 guard offset.length < gap else { continue }
-                let direction = offset.length > 0.001 ? offset.normalized : laneSide
+                let direction = offset.length > 0.001 ? offset.normalized : config.lane.sideways
                 let push = direction * ((gap - offset.length) * 0.25)
                 a.position = a.position - push
                 b.position += push

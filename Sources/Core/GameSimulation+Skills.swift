@@ -18,19 +18,19 @@ extension GameSimulation {
         skillCooldown[skill] = settings.cooldown
         effectRemaining[skill] = settings.duration
         if skill == .meteor {
-            for enemy in enemies where enemy.position.distance(to: config.castle.position) <= config.meteorRadius {
+            for enemy in enemies where enemy.position.distance(to: config.lane.endPoint) <= config.meteorRadius {
                 hurt(enemy, by: config.meteorDamage)
             }
         }
         return true
     }
 
-    func apply(_ boost: LastStandBoost) {
+    func apply(_ rescue: Rescue) {
         guard !isOver else { return }
-        for squad in boost.troops {
+        for squad in rescue.troops {
             for _ in 0..<squad.count { spawnUnit(squad.unit) }
         }
-        castleHP = min(castleMaxHP, castleHP + castleMaxHP * boost.healFraction)
+        castleHP = min(castleMaxHP, castleHP + castleMaxHP * rescue.healFraction)
         emit(.boostArrived)
     }
 

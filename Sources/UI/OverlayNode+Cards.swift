@@ -54,17 +54,25 @@ extension OverlayNode {
         return overlay
     }
 
-    static func lastStand(size: CGSize, boosts: [LastStandBoost], gems: Int) -> OverlayNode {
+    /// `videoReward` is nil while no rewarded video is loaded.
+    static func lastStand(size: CGSize, boosts: [LastStandBoost], videoReward: Rescue?, gems: Int) -> OverlayNode {
         let overlay = OverlayNode(size: size, defaultAction: nil)
         let rowHeight: CGFloat = 92
-        let height = 218 + CGFloat(boosts.count) * rowHeight
+        let height = 218 + CGFloat(boosts.count + (videoReward == nil ? 0 : 1)) * rowHeight
         let top = height / 2
         overlay.addPanel(width: 344, height: height)
         overlay.addLine(L10n.lastStand, size: 30, at: CGPoint(x: 0, y: top - 36), color: Theme.danger, width: 300)
         overlay.addLine(L10n.lastStandHint, size: 14, at: CGPoint(x: 0, y: top - 66), color: Theme.textDim, width: 300)
         overlay.addWallet(gems, at: CGPoint(x: 0, y: top - 100))
         for (index, boost) in boosts.enumerated() {
-            overlay.addBoost(boost, gems: gems, y: top - 170 - CGFloat(index) * rowHeight)
+            let y = top - 170 - CGFloat(index) * rowHeight
+            overlay.addRescue(boost.rescue, title: L10n.name(of: boost.kind), y: y)
+            overlay.addGemButton(boost.gemCost, isAffordable: gems >= boost.gemCost, width: 88, at: CGPoint(x: 104, y: y), action: .boost(boost.kind))
+        }
+        if let videoReward {
+            let y = top - 170 - CGFloat(boosts.count) * rowHeight
+            overlay.addRescue(videoReward, title: L10n.watchVideo, y: y, edge: Theme.coin)
+            overlay.addWatchButton(at: CGPoint(x: 104, y: y))
         }
         overlay.addSmallButton(L10n.fightOn, at: CGPoint(x: 0, y: -top + 38), width: 240, action: .resume)
         return overlay
@@ -109,12 +117,25 @@ extension OverlayNode {
         addTarget(back, size: CGSize(width: width, height: 48), action: isAffordable ? action : .openShop)
     }
 
-    private func addBoost(_ boost: LastStandBoost, gems: Int, y: CGFloat) {
-        let row = Shape.roundedRect(CGRect(x: -156, y: -41, width: 312, height: 82), radius: 18, fill: Theme.panelLight)
+    private func addWatchButton(at point: CGPoint) {
+        let back = Shape.roundedRect(CGRect(x: -44, y: -24, width: 88, height: 48), radius: 17, fill: Theme.positive)
+        add(back, at: point)
+        let play = Shape.polygon([CGPoint(x: -34, y: 8), CGPoint(x: -34, y: -8), CGPoint(x: -21, y: 0)], fill: .white)
+        add(play, at: point, depth: 2)
+        let label = Shape.label(L10n.watch, size: 15)
+        label.fit(width: 52)
+        add(label, at: CGPoint(x: point.x + 11, y: point.y), depth: 2)
+        addTarget(back, size: CGSize(width: 88, height: 48), action: .watchVideo)
+    }
+
+    /// The left part of a last stand row: what arrives and how much gets repaired.
+    private func addRescue(_ rescue: Rescue, title: String, y: CGFloat, edge: UIColor = .clear) {
+        let row = Shape.roundedRect(CGRect(x: -156, y: -41, width: 312, height: 82), radius: 18, fill: Theme.panelLight,
+                                    stroke: edge, lineWidth: 2)
         add(row, at: CGPoint(x: 0, y: y), depth: 0.5)
-        addLine(L10n.name(of: boost.kind), size: 15, at: CGPoint(x: -144, y: y + 24), width: 184, align: .left)
+        addLine(title, size: 15, at: CGPoint(x: -144, y: y + 24), width: 184, align: .left)
         var x: CGFloat = -128
-        for squad in boost.troops {
+        for squad in rescue.troops {
             let portrait = IconFactory.portrait(squad.unit)
             portrait.setScale(0.6)
             add(portrait, at: CGPoint(x: x, y: y - 8))
@@ -122,8 +143,7 @@ extension OverlayNode {
             x += 60
         }
         add(IconFactory.heart(size: 17), at: CGPoint(x: x, y: y - 15))
-        addLine("+" + boost.healFraction.formatted(.percent.precision(.fractionLength(0))), size: 14, at: CGPoint(x: x + 14, y: y - 15), align: .left)
-        addGemButton(boost.gemCost, isAffordable: gems >= boost.gemCost, width: 88, at: CGPoint(x: 104, y: y), action: .boost(boost.kind))
+        addLine("+" + rescue.healFraction.formatted(.percent.precision(.fractionLength(0))), size: 14, at: CGPoint(x: x + 14, y: y - 15), align: .left)
     }
 
     private func addOffer(_ offer: GemStore.Offer, index: Int, y: CGFloat, isLoading: Bool, isBusy: Bool) {
