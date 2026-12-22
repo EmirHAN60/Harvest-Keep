@@ -111,7 +111,9 @@ final class WorldNode: SKNode {
 
     /// The part of the lane where the fighting happens. The camera keeps it below the top panels.
     var frontPoint: CGPoint {
-        IsoProjection.point((simulation.config.castle.position + simulation.config.lane.main.endPoint) * 0.5, height: 205)
+        let road = simulation.config.lane.main
+        let advance = simulation.stance == .attack ? simulation.config.army.attackAdvance : 0
+        return IsoProjection.point((simulation.config.castle.position + road.endPoint + road.outward * advance) * 0.5, height: 205)
     }
 
     var skinTier: Int { simulation.skinTier }

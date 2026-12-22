@@ -110,7 +110,7 @@ final class GameScene: SKScene {
         hitstop = 0
         shake = 0
         lastUpdate = nil
-        cameraNode.setScale(cameraZoom)
+        cameraNode.setScale(cameraZoom(in: newWorld))
         cameraFocus = cameraTarget(in: newWorld)
         rebuildInterface()
         newWorld.update(0)
@@ -423,20 +423,26 @@ final class GameScene: SKScene {
 
     // MARK: Camera
 
-    /// Steps back a little as the farm grows and side roads open.
-    private var cameraZoom: CGFloat { 1.06 + CGFloat(simulation.fieldStage) * 0.035 + (hasSideRoads ? 0.12 : 0) }
+    /// Steps back a little as the farm grows and side roads open, and further when the hero is far from the battle.
+    private func cameraZoom(in world: WorldNode) -> CGFloat {
+        let base = 1.06 + CGFloat(simulation.fieldStage) * 0.035 + (hasSideRoads ? 0.12 : 0)
+        let fitting = (world.frontPoint.y - world.focusPoint.y) / (panelBottom + buttonTop)
+        return min(max(base, fitting), base * 1.3)
+    }
     private var hasSideRoads: Bool { simulation.openRoads.count > 1 }
+
+    /// How far the free part of the screen reaches up and down from its middle, between the panels and the buttons.
+    private var panelBottom: CGFloat { size.height / 2 - insets.top - 78 }
+    private var buttonTop: CGFloat { size.height / 2 - max(insets.bottom, 12) - HUDNode.trayHeight - 50 }
 
     /// Follows the farmer or the controlled soldier, but keeps the battle below the top panels for as long as the hero stays visible.
     private func cameraTarget(in world: WorldNode) -> CGPoint {
         let hero = world.focusPoint, front = world.frontPoint
-        let zoom = cameraZoom
-        let panelBottom = (size.height / 2 - insets.top - 78) * zoom
-        let buttonTop = (size.height / 2 - max(insets.bottom, 12) - HUDNode.trayHeight - 50) * zoom
+        let zoom = cameraNode.xScale
         let relaxed = hero.y + (front.y - hero.y) * 0.4
         let reach = 110 * zoom
         return CGPoint(x: min(max(front.x - (hasSideRoads ? 40 : 0), hero.x - reach), hero.x + reach),
-                       y: min(max(relaxed, front.y - panelBottom), hero.y + buttonTop))
+                       y: min(max(relaxed, front.y - panelBottom * zoom), hero.y + buttonTop * zoom))
     }
 
     private func updateCamera(_ dt: CGFloat) {
@@ -445,7 +451,7 @@ final class GameScene: SKScene {
         let follow = min(1, dt * 6)
         cameraFocus.x += (target.x - cameraFocus.x) * follow
         cameraFocus.y += (target.y - cameraFocus.y) * follow
-        cameraNode.setScale(cameraNode.xScale + (cameraZoom - cameraNode.xScale) * min(1, dt * 2))
+        cameraNode.setScale(cameraNode.xScale + (cameraZoom(in: world) - cameraNode.xScale) * min(1, dt * 2))
         shake = max(0, shake - dt * CGFloat(config.feel.shakeDecay) * max(shake, 1))
         cameraNode.position = CGPoint(
             x: cameraFocus.x + (shake > 0 ? CGFloat.random(in: -shake...shake) : 0),

@@ -101,7 +101,8 @@ final class GroundNode: SKNode {
     private func drawRoad(_ road: Road, isMain: Bool) -> SKNode {
         let half = road.halfWidth
         func strip(from left: Double, to right: Double, color: UIColor) -> SKNode {
-            let far = road.spawnPoint + road.outward * 14, near = road.endPoint
+            // Both ends run on: the near one under the yard, the far one off the screen.
+            let far = road.spawnPoint + road.outward * 24, near = road.endPoint - road.outward * 3
             return Shape.polygon([far + road.sideways * left, near + road.sideways * left, near + road.sideways * right, far + road.sideways * right]
                 .map { IsoProjection.point($0) }, fill: color)
         }
