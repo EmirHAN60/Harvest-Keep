@@ -20,13 +20,16 @@ let waveSeconds = sturdy.difficulty.waveSeconds
 // Field, backpack and skins grow with the waves.
 let long = GameSimulation(config: sturdy, bestToBeat: 0)
 long.step(0.05, move: .zero)
-let openAtStart = long.cellGrowth.filter { $0 == 0 }.count
+// Count open cells, ripe or not: the hero cuts a few from the starting spot.
+let openAtStart = long.cellGrowth.filter { $0 < .infinity }.count
 check(openAtStart == 14 * 14 && long.carryCap == 20, "starts with 14 x 14 cells and 20 bundles")
 let startEdge = long.walkableMax
 run(long, seconds: waveSeconds * 3)
 check(long.wave == 4 && long.carryCap == 26 && long.walkableMax.x > startEdge.x, "wave 4 opens land and carries 26")
 run(long, seconds: 5)
-check(long.cellGrowth.filter { $0 == 0 }.count == 16 * 16, "new land ripens")
+let grid = sturdy.field.gridSize
+let newLand = long.cellGrowth.indices.filter { long.isOpen($0) && ($0 % grid >= 14 || $0 / grid >= 14) }
+check(newLand.count == 16 * 16 - 14 * 14 && newLand.allSatisfy { long.cellGrowth[$0] == 0 }, "new land ripens")
 let early = long.drainEvents()
 check(!early.contains { if case .skinsUpgraded = $0 { return true } else { return false } }, "no new skins before wave 11")
 long.spawnUnit(.archer)
