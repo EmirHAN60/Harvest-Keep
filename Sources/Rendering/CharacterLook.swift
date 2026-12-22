@@ -31,7 +31,7 @@ struct CharacterLook {
 
     /// The second farmer: same tools, different clothes, so nobody mixes them up.
     static func helper(tier: Int) -> CharacterLook {
-        CharacterLook(name: "helper", body: 0x8E4B3A, skin: Theme.skin, headgear: .strawHat, weapon: .sickle, scale: 1.05,
+        CharacterLook(name: "helper", body: 0x8C4F3A, skin: Theme.skin, headgear: .strawHat, weapon: .sickle, scale: 1.04,
                       tier: SkinTier(index: tier, side: .ally))
     }
 

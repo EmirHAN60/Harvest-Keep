@@ -69,6 +69,7 @@ stage 03-wave-8-castle-3 8 3
 stage 04-wave-11-castle-4 11 4 -demoVillage 1
 stage 05-wave-21-castle-5 21 5 -demoVillage 3
 stage 09-rain-wave-31 31 6 -demoVillage 3 -demoRain
+stage 23-second-farmer 40 6 -demoVillage 3
 stage 18-rain-wave-1 1 1 -demoRain
 stage 20-attack 14 4 -demoVillage 2 -demoAttack
 stage 21-controlling 14 4 -demoVillage 2 -demoControl

@@ -3,7 +3,8 @@ import Foundation
 /// The second farmer. Cuts wheat, carries it to the machine and starts again, all without the player.
 extension GameSimulation {
     func hireHelper() {
-        helper = Helper(position: config.station.dropZoneCenter)
+        // Starts in the middle of the field.
+        helper = Helper(position: config.field.origin + Vec2(fieldSide / 2, fieldSide / 2))
         emit(.helperArrived)
     }
 
