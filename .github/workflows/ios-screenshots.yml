@@ -1,0 +1,61 @@
+name: Build and screenshot
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build \
+            -project HarvestKeep.xcodeproj -scheme HarvestKeep -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/build.log" | grep -E 'error:|warning:|BUILD' || {
+              echo '## Build errors' >> "$GITHUB_STEP_SUMMARY"
+              grep 'error:' "$RUNNER_TEMP/build.log" | sort -u | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 1
+            }
+
+      - name: Install ffmpeg
+        run: command -v ffmpeg || brew install --quiet ffmpeg
+
+      - name: Play in the iPhone simulator
+        run: bash .github/scripts/screenshots.sh "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/HarvestKeep.app" "$RUNNER_TEMP/shots"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/build.log
+
+      # Lets tools that can read logs, but not download artifacts, see the pictures.
+      - name: Print small screenshots and the video to the log
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/shots"
+          for png in *.png; do
+            sips -s format jpeg -s formatOptions 80 --resampleWidth 804 "$png" --out "$RUNNER_TEMP/small.jpg" > /dev/null
+            echo "IMAGE-BEGIN ${png%.png}"
+            base64 -b 4000 -i "$RUNNER_TEMP/small.jpg"
+            echo "IMAGE-END"
+          done
+          if [ -f gameplay-small.mp4 ] && [ "$(stat -f %z gameplay-small.mp4)" -lt 15000000 ]; then
+            echo "VIDEO-BEGIN"
+            base64 -b 4000 -i gameplay-small.mp4
+            echo "VIDEO-END"
+          fi

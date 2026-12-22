@@ -21,12 +21,18 @@ final class GameScene: SKScene {
     private var hitstop = 0.0
     private var shake: CGFloat = 0
     private var overlayAge = 0.0
+    #if DEBUG
+    private var demo = DemoPilot()
+    #endif
 
     /// The game is laid out for this width and scales to fit any iPhone.
     private static let designWidth: CGFloat = 390
     private static let minimumAspect: CGFloat = 1.6
 
     init(config: GameConfig) {
+        #if DEBUG
+        let config = DemoPilot()?.adjusted(config) ?? config
+        #endif
         self.config = config
         simulation = GameSimulation(config: config, bestToBeat: 0)
         super.init(size: CGSize(width: GameScene.designWidth, height: 844))
@@ -144,12 +150,22 @@ final class GameScene: SKScene {
         hitstop = max(0, hitstop - dt)
         let worldStep = hitstop > 0 ? dt * config.feel.hitstopTimeScale : dt
         if phase == .playing {
-            simulation.step(worldStep, move: IsoProjection.groundDirection(fromScreen: joystick.push))
+            simulation.step(worldStep, move: heroMove())
             handleEvents(simulation.drainEvents())
         }
         world?.update(CGFloat(worldStep))
         hud?.update(CGFloat(dt), simulation: simulation)
         updateCamera(CGFloat(dt))
+    }
+
+    private func heroMove() -> Vec2 {
+        #if DEBUG
+        if let move = demo?.play(simulation) {
+            hud?.dismissHint()
+            return move
+        }
+        #endif
+        return IsoProjection.groundDirection(fromScreen: joystick.push)
     }
 
     private func updateCamera(_ dt: CGFloat) {
