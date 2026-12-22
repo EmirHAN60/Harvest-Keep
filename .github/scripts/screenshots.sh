@@ -28,8 +28,12 @@ check_running() {
   grep -q "$bundle" <<< "$running" || { echo "::error::The game crashed ($1)"; exit 1; }
 }
 
+# The first launch on a fresh simulator can stall for over a minute, so warm up before taking pictures.
 start
-sleep 8
+sleep 45
+shot 00-warm-up
+start
+sleep 4
 shot 01-start
 
 start -demo
@@ -43,8 +47,9 @@ done
 kill -INT "$video"
 wait "$video" || true
 check_running "normal run"
-# The raw recording is hundreds of megabytes.
-avconvert --source "$out/gameplay.mp4" --preset Preset960x540 --output "$out/gameplay-small.mp4" --replace
+# The raw recording is hundreds of megabytes, and the hosted Mac has no hardware decoder for avconvert.
+ffmpeg -loglevel error -y -i "$out/gameplay.mp4" -t 100 -vf scale=540:-2,fps=30 \
+  -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -movflags +faststart "$out/gameplay-small.mp4"
 rm "$out/gameplay.mp4"
 
 start -demoLoss
