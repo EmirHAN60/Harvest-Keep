@@ -386,7 +386,7 @@ final class GameScene: SKScene {
         let buttonTop = (size.height / 2 - insets.bottom - 150) * zoom
         let relaxed = hero.y + (front.y - hero.y) * 0.4
         let reach = 110 * zoom
-        return CGPoint(x: front.x.clamped(to: hero.x - reach...hero.x + reach),
+        return CGPoint(x: min(max(front.x, hero.x - reach), hero.x + reach),
                        y: min(max(relaxed, front.y - panelBottom), hero.y + buttonTop))
     }
 

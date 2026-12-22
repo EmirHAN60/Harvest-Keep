@@ -5,6 +5,11 @@ on:
     paths-ignore: ["**.md"]
   workflow_dispatch:
 
+# A newer push replaces an older run that is still waiting for a Mac.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
