@@ -770,7 +770,7 @@
       }
     },
     "hud.helper" : {
-      "comment" : "A second farmer arrives in wave 40 and works alone.",
+      "comment" : "A second farmer arrives in wave 30 and works alone.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {

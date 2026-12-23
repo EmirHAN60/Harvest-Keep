@@ -42,7 +42,7 @@ Haptics only work on a real iPhone.
 - Tap a soldier to control it. It hits harder and faster, while the farmer works alone at 65% speed. The pickaxe button switches back.
 - Fallen enemies drop coins. They fly to you at the end of every wave, and you harvest twice as fast for 3 seconds.
 - Delivering 80, 220 and 420 bundles grows the village. Each step builds an archer tower that shoots on its own and adds army places, and levels 2 and 3 open another enemy road.
-- In wave 40 a second farmer joins. They harvest and deliver on their own until the run ends.
+- In wave 30 a second farmer joins. They harvest and deliver on their own until the run ends.
 - Every 10th wave brings a boss, announced by a horn.
 - Rainy evenings come and go. They only change the look.
 - Every castle upgrade changes how the castle looks, from a timber fort to a marble castle with golden roofs.

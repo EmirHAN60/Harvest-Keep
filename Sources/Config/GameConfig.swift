@@ -196,7 +196,7 @@ struct ControlConfig {
 
 /// The second farmer, who works alone from a late wave until the end of the run.
 struct HelperConfig {
-    var firstWave = 40
+    var firstWave = 30
     /// Walking, harvesting and unloading speed compared with the player's farmer.
     var speed = 0.65
     var carryCap = 20
