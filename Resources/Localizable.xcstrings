@@ -385,6 +385,54 @@
         }
       }
     },
+    "hud.army" : {
+      "comment" : "Wave 30: more soldiers fit into the army. The number is the new limit.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größere Armee! Soldatenplätze: %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bigger army! Soldier places: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Ejército más grande! Soldados: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Armée plus grande ! Soldats : %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "軍が大きくなった！兵の上限：%lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exército maior! Soldados: %lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordun büyüdü! Asker yeri: %lld"
+          }
+        }
+      }
+    },
     "hud.best" : {
       "comment" : "Best score on this device.",
       "extractionState" : "manual",

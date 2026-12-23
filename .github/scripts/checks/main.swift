@@ -150,9 +150,15 @@ check(hero.controlledID == nil, "control returns when the soldier falls")
 // The second farmer.
 let estate = GameSimulation(config: sturdy, bestToBeat: 0)
 run(estate, seconds: waveSeconds * Double(sturdy.helper.firstWave - 1) - 1)
+let earlyPlaces = estate.armyCapacity
+check(estate.wave == sturdy.army.lateWave - 1 && earlyPlaces < 30, "fewer than 30 army places before wave \(sturdy.army.lateWave)")
 check(estate.helper == nil, "the player's farmer is alone before wave \(sturdy.helper.firstWave)")
 run(estate, seconds: 2)
 check(estate.helper != nil, "wave \(sturdy.helper.firstWave) brings a second farmer")
+check(estate.armyCapacity == 30, "wave \(sturdy.army.lateWave) makes room for 30 soldiers")
+estate.coins = 1_000_000
+while estate.purchase(.unit(.militia)) {}
+check(estate.units.count == 30 && Set(estate.units.map(\.homeSlot)).count == 30, "all 30 soldiers have their own place")
 let deliveredAlone = estate.delivered
 run(estate, seconds: 60)
 check(estate.delivered > deliveredAlone + 20, "the second farmer cuts and delivers without the player")
@@ -208,7 +214,7 @@ func simplePlayer() -> Int {
 }
 let reached = (0..<5).map { _ in simplePlayer() }.sorted()
 print("a simple player reached waves \(reached)")
-check(reached[2] >= 26 && reached[2] <= 45, "a simple player reaches about wave 30 to 45")
+check(reached[2] >= 26 && reached[2] <= 50, "a simple player reaches about wave 30 to 50")
 
 // Sound.
 check(SoundEffect.allCases.allSatisfy { effect in

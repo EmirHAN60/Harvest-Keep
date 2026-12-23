@@ -120,6 +120,9 @@ enum Stance: String {
 struct ArmyConfig {
     /// Places at the start. The village and the castle add more.
     var capacity = 12
+    /// From this wave on there is room for `lateCapacity` soldiers, whatever the village and castle levels are.
+    var lateWave = 30
+    var lateCapacity = 30
     /// Units engage enemies that come this close to the end of a road.
     var guardRadius = 5.0
     /// The same while attacking.

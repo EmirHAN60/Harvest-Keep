@@ -117,6 +117,7 @@ enum GameEvent {
     case bundleGained
     case stackFilled
     case helperArrived
+    case armyGrown
     case helperCut(position: Vec2)
     case bundleDelivered
     case coinsEarned(amount: Int, position: Vec2)

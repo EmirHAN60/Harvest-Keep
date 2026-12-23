@@ -82,7 +82,10 @@ final class GameSimulation {
     var skinTier: Int { max(0, (wave - 1) / config.skins.wavesPerTier) }
     /// 0 is a clear day, 1 a rainy evening.
     var rain: Double { config.weather.rain(at: elapsed) }
-    var armyCapacity: Int { config.army.capacity + villageLevel * config.village.armySlotsPerLevel + (castleLevel - 1) * config.castle.armySlotsPerLevel }
+    var armyCapacity: Int {
+        let grown = config.army.capacity + villageLevel * config.village.armySlotsPerLevel + (castleLevel - 1) * config.castle.armySlotsPerLevel
+        return wave >= config.army.lateWave ? max(grown, config.army.lateCapacity) : grown
+    }
     /// Open roads always come first in `LaneConfig.roads`.
     var openRoads: ArraySlice<Road> { config.lane.roads.prefix { $0.villageLevel <= villageLevel } }
     var score: Int { killScore + Int(elapsed * config.economy.pointsPerSecond) }
@@ -138,6 +141,7 @@ final class GameSimulation {
                 emit(.skinsUpgraded(tier: skinTier))
             }
             if helper == nil, current >= config.helper.firstWave { hireHelper() }
+            if current == config.army.lateWave { emit(.armyGrown) }
             let milestone = config.gems.wavesPerMilestone
             if current > 1, (current - 1) % milestone == 0 { emit(.gemsEarned(config.gems.gemsPerMilestone)) }
         }

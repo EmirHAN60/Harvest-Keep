@@ -486,6 +486,8 @@ final class GameScene: SKScene {
                 hud.showToast(L10n.helperArrived, color: Theme.positive)
                 sound.play(.grow)
                 haptics.play(.success)
+            case .armyGrown:
+                hud.showToast(L10n.armyGrown(places: simulation.armyCapacity), color: Theme.positive)
             case .helperCut(let position):
                 world.showHelperCut(at: position)
             case .bundleDelivered:

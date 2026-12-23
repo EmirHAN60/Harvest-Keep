@@ -41,6 +41,9 @@ enum L10n {
     static func biggerField(carry: Int) -> String {
         String(localized: "hud.biggerField", defaultValue: "Bigger field! You carry \(carry)")
     }
+    static func armyGrown(places: Int) -> String {
+        String(localized: "hud.army", defaultValue: "Bigger army! Soldier places: \(places)")
+    }
     static func villageGrown(armyPlaces: Int) -> String {
         String(localized: "hud.village", defaultValue: "New archer tower! Army places: \(armyPlaces)")
     }
