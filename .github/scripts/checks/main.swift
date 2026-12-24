@@ -36,10 +36,6 @@ long.spawnUnit(.archer)
 run(long, seconds: waveSeconds * 7)
 check(long.wave == 11 && long.skinTier == 1, "wave 11 wears skin tier 1")
 check(long.units.allSatisfy { $0.skinTier == 1 }, "living allies change skins")
-let earned = long.drainEvents().reduce(0) { sum, event in
-    if case .gemsEarned(let amount) = event { return sum + amount } else { return sum }
-}
-check(earned == 20, "waves 6 and 11 give free gems")
 run(long, seconds: waveSeconds * 4)
 check(long.carryCap == 50 && long.cellGrowth.allSatisfy { $0 < .infinity }, "the last stage opens the whole grid")
 

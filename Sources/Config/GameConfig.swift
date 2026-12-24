@@ -379,11 +379,8 @@ struct LastStandConfig {
 }
 
 struct GemConfig {
-    /// Given once, so everyone can try a skill or a boost for free.
+    /// Given once, so everyone can try a skill or a boost for free. Playing never gives gems.
     var welcomeGift = 150
-    /// Free gems for surviving: `gemsPerMilestone` every `wavesPerMilestone` waves.
-    var wavesPerMilestone = 5
-    var gemsPerMilestone = 10
     /// How many skills per run can be used by watching a video instead of paying gems.
     var videoSkillsPerRun = 2
 }

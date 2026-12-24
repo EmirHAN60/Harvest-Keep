@@ -564,9 +564,6 @@ final class GameScene: SKScene {
                 world.showSkinUpgrade()
                 hud.showToast(L10n.newSkins, color: Theme.coin)
                 haptics.play(.success)
-            case .gemsEarned(let amount):
-                services.profile.earn(amount)
-                hud.showToast(L10n.gemsEarned(amount), color: Theme.gemLight)
             case .peakReached:
                 hud.showToast(L10n.peak, color: Theme.danger)
                 shake = 7

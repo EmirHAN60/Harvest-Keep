@@ -47,7 +47,6 @@ enum L10n {
     static func villageGrown(armyPlaces: Int) -> String {
         String(localized: "hud.village", defaultValue: "New archer tower! Army places: \(armyPlaces)")
     }
-    static func gemsEarned(_ amount: Int) -> String { String(localized: "hud.gemsEarned", defaultValue: "+\(amount) gems") }
     static func best(_ score: Int) -> String { String(localized: "hud.best", defaultValue: "Best \(score)") }
     static func wave(_ number: Int) -> String { String(localized: "hud.wave", defaultValue: "Wave \(number)") }
 

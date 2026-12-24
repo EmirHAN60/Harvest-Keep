@@ -125,7 +125,7 @@ Gems are saved on the device only. Deleting the app deletes them, and Apple can'
 
 ## Make a new game from it
 
-1. Balance: edit `Sources/Config/GameConfig.swift`. Field and stack growth (`FieldConfig.stages`), unit and enemy stats, costs, skills, last stand offers, free gems, roads (`LaneConfig`), the village, archer towers (`TowerConfig`), bosses, weather, soldier control (`ControlConfig`) and `DifficultyConfig` are all there.
+1. Balance: edit `Sources/Config/GameConfig.swift`. Field and stack growth (`FieldConfig.stages`), unit and enemy stats, costs, skills, last stand offers, the welcome gift, roads (`LaneConfig`), the village, archer towers (`TowerConfig`), bosses, weather, soldier control (`ControlConfig`) and `DifficultyConfig` are all there.
 2. Colors: edit `Sources/Config/Theme.swift`.
 3. Shapes: replace function bodies in `SpriteFactory.swift` (props), `CastleArt.swift` (castle levels) and `CharacterLook.swift` (characters). `SkinTier.swift` holds the colors and extras of each 10-wave look.
 4. Sounds: change the recipes in `Sources/Core/SoundSynth.swift`. There are no audio files.

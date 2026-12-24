@@ -68,11 +68,6 @@ final class PlayerProfile {
         save()
     }
 
-    func earn(_ amount: Int) {
-        state.gems += amount
-        save()
-    }
-
     /// Returns false, and takes nothing, when there aren't enough gems.
     func spend(_ amount: Int) -> Bool {
         guard amount >= 0, state.gems >= amount else { return false }

@@ -142,8 +142,6 @@ final class GameSimulation {
             }
             if helper == nil, current >= config.helper.firstWave { hireHelper() }
             if current == config.army.lateWave { emit(.armyGrown) }
-            let milestone = config.gems.wavesPerMilestone
-            if current > 1, (current - 1) % milestone == 0 { emit(.gemsEarned(config.gems.gemsPerMilestone)) }
         }
         if !hasReachedPeak, curve.crowding(wave: wave) >= 1 {
             hasReachedPeak = true

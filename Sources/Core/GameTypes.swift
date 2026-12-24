@@ -139,7 +139,6 @@ enum GameEvent {
     case roadOpened
     case fieldExpanded(carryCap: Int)
     case skinsUpgraded(tier: Int)
-    case gemsEarned(Int)
     case lastStandReached
     case boostArrived
     case runContinued
