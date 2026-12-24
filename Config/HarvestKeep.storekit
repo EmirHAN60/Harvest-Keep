@@ -1,0 +1,116 @@
+{
+  "identifier" : "7C1D5A20",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "6500000001",
+      "localizations" : [
+        {
+          "description" : "80 gems for skills and last stand help.",
+          "displayName" : "80 gems",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Yetenekler ve son direniş için 80 mücevher.",
+          "displayName" : "80 mücevher",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.gems.handful",
+      "referenceName" : "Handful of gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6500000002",
+      "localizations" : [
+        {
+          "description" : "450 gems for skills and last stand help.",
+          "displayName" : "450 gems",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Yetenekler ve son direniş için 450 mücevher.",
+          "displayName" : "450 mücevher",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.gems.pouch",
+      "referenceName" : "Pouch of gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "6500000003",
+      "localizations" : [
+        {
+          "description" : "1000 gems for skills and last stand help.",
+          "displayName" : "1,000 gems",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Yetenekler ve son direniş için 1000 mücevher.",
+          "displayName" : "1000 mücevher",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.gems.chest",
+      "referenceName" : "Chest of gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "14.99",
+      "familyShareable" : false,
+      "internalID" : "6500000004",
+      "localizations" : [
+        {
+          "description" : "1650 gems for skills and last stand help.",
+          "displayName" : "1,650 gems",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Yetenekler ve son direniş için 1650 mücevher.",
+          "displayName" : "1650 mücevher",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.gems.vault",
+      "referenceName" : "Vault of gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "29.99",
+      "familyShareable" : false,
+      "internalID" : "6500000005",
+      "localizations" : [
+        {
+          "description" : "3600 gems for skills and last stand help.",
+          "displayName" : "3,600 gems",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Yetenekler ve son direniş için 3600 mücevher.",
+          "displayName" : "3600 mücevher",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.gems.treasury",
+      "referenceName" : "Treasury of gems",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 2,
+    "minor" : 0
+  }
+}

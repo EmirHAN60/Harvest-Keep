@@ -3,6 +3,13 @@ import SpriteKit
 /// A small animated character: walk cycle, facing, weapon swing, hit flash and health bar.
 @MainActor
 final class CharacterNode: SKNode {
+    /// Colors the health bar and the ring on the ground, so both sides stay easy to tell apart in a crowd.
+    enum Team: String {
+        case ally, enemy
+
+        @MainActor var color: UIColor { self == .ally ? Theme.positive : Theme.danger }
+    }
+
     private let rig = SKNode()
     private let legs: [SKSpriteNode]
     private let torso: SKSpriteNode
@@ -14,27 +21,46 @@ final class CharacterNode: SKNode {
     private var swingRemaining: CGFloat = 0
     private var flashRemaining: CGFloat = 0
     private var popRemaining: CGFloat = 0
+    private let glow: SKSpriteNode
     private(set) var facing: CGFloat = 1
+    /// Colors the body while a skill affects this character.
+    var statusTint: UIColor?
 
+    private static let glowStrength: CGFloat = 0.09
     private static let swingSeconds: CGFloat = 0.2
     private static let popSeconds: CGFloat = 0.25
 
-    init(look: CharacterLook, baker: TextureBaker, barColor: UIColor = Theme.positive) {
+    /// The hero has no team, and so no ring.
+    init(look: CharacterLook, baker: TextureBaker, team: Team? = nil) {
         baseScale = look.scale
         legs = [-4, 4].map { (x: CGFloat) in
-            let leg = baker.sprite("leg") { look.drawLeg() }
-            leg.position = CGPoint(x: x, y: 9)
+            let leg = baker.sprite("leg", finish: .figure) { look.drawLeg() }
+            leg.position = CGPoint(x: x, y: 12)
             return leg
         }
-        torso = baker.sprite("torso.\(look.name)") { look.drawTorso() }
-        weapon = baker.sprite("weapon.\(look.weapon.rawValue)") { look.drawWeapon() }
-        barFill = SKSpriteNode(color: barColor, size: CGSize(width: 26, height: 3))
+        torso = baker.sprite(look.torsoPicture)
+        weapon = baker.sprite(look.weaponPicture)
+        let isGlowingSkin = look.tier.art >= 1
+        glow = Shape.soft(width: 74 * look.scale, height: 84 * look.scale, color: isGlowingSkin ? look.tier.trim : (team?.color ?? Theme.coin),
+                          at: CGPoint(x: 0, y: 26 * look.scale))
+        barFill = SKSpriteNode(color: team?.color ?? Theme.positive, size: CGSize(width: 26, height: 3))
         super.init()
 
-        let shadow = baker.sprite("shadow") { Shape.ellipse(width: 26, height: 13, fill: Theme.shadow) }
+        let shadow = baker.sprite("shadow") { Shape.group([Shape.soft(width: 38, height: 20, alpha: 0.5)]) }
         shadow.setScale(look.scale)
         shadow.zPosition = -0.3
         addChild(shadow)
+        if let team {
+            let ring = baker.sprite("ring.\(team.rawValue)") {
+                let ellipse = Shape.ellipse(width: 40, height: 20, fill: team.color.withAlphaComponent(0.28))
+                ellipse.strokeColor = team.color
+                ellipse.lineWidth = 2
+                return Shape.group([ellipse])
+            }
+            ring.setScale(look.scale)
+            ring.zPosition = -0.25
+            addChild(ring)
+        }
         addChild(rig)
         for leg in legs {
             leg.zPosition = 0.02
@@ -42,7 +68,7 @@ final class CharacterNode: SKNode {
         }
         torso.zPosition = 0.05
         rig.addChild(torso)
-        weapon.position = CGPoint(x: 11, y: 15)
+        weapon.position = CGPoint(x: 11, y: 18)
         weapon.zPosition = 0.08
         rig.addChild(weapon)
 
@@ -54,6 +80,9 @@ final class CharacterNode: SKNode {
         barFill.zPosition = 0.01
         barBack.addChild(barFill)
         addChild(barBack)
+        glow.blendMode = .add
+        glow.isHidden = true
+        addChild(glow)
     }
 
     @available(*, unavailable)
@@ -64,6 +93,13 @@ final class CharacterNode: SKNode {
     func swing() { swingRemaining = Self.swingSeconds }
     func flash() { flashRemaining = 0.1 }
     func pop() { popRemaining = Self.popSeconds }
+
+    /// Lights the character up on dark evenings. The glow lies above the darkness, right under the HUD.
+    func setGlow(_ night: Double) {
+        glow.isHidden = night <= 0
+        glow.alpha = CGFloat(night) * Self.glowStrength
+        glow.zPosition = 995 - zPosition
+    }
 
     func setHealth(_ fraction: Double) {
         barBack.isHidden = fraction >= 1
@@ -91,8 +127,16 @@ final class CharacterNode: SKNode {
         weapon.zRotation = -0.35 - sin(swing * .pi) * 1.5
 
         flashRemaining = max(0, flashRemaining - dt)
-        torso.color = Theme.danger
-        torso.colorBlendFactor = flashRemaining > 0 ? 0.8 : 0
+        if flashRemaining > 0 {
+            torso.color = Theme.danger
+            torso.colorBlendFactor = 0.8
+            torso.xScale = 1.14
+            torso.yScale = 0.9
+        } else {
+            torso.setScale(1)
+            torso.color = statusTint ?? .white
+            torso.colorBlendFactor = statusTint == nil ? 0 : 0.6
+        }
 
         popRemaining = max(0, popRemaining - dt)
         let pop = 1 + sin(popRemaining / Self.popSeconds * .pi) * 0.25
