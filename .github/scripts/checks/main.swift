@@ -211,9 +211,16 @@ func simplePlayer() -> Int {
     }
     return game.wave
 }
-let reached = (0..<5).map { _ in simplePlayer() }.sorted()
-print("a simple player reached waves \(reached)")
-check(reached[2] >= 26 && reached[2] <= 50, "a simple player reaches about wave 30 to 50")
+// Single runs differ a lot by luck, so the middle of a few runs would too. Many runs give a steady answer.
+let playedRuns = 25
+let reached = [Int](unsafeUninitializedCapacity: playedRuns) { waves, count in
+    let slots = waves
+    DispatchQueue.concurrentPerform(iterations: playedRuns) { slots[$0] = simplePlayer() }
+    count = playedRuns
+}.sorted()
+let middle = reached[playedRuns / 2]
+print("a simple player reached waves \(reached), middle \(middle)")
+check(middle >= 26 && middle <= 50, "a simple player reaches about wave 30 to 50")
 
 // Sound.
 check(SoundEffect.allCases.allSatisfy { effect in
