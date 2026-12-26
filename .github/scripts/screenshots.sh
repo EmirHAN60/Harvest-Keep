@@ -90,7 +90,7 @@ start -demo -demoCastle 2; sleep 10; shot 08-castle-2
 
 start -demo -demoShop; sleep 8; shot 10-shop
 start -demo -demoSkill frost; sleep 12; shot 11-skill
-start -demo -demoExtras; sleep 8; shot 24-shop-extras
+start -demo -demoExtras; sleep 14; shot 24-shop-extras
 start -demo -demoGift; sleep 12; shot 25-daily-gift
 start -demo -demoSettings; sleep 8; shot 26-settings
 start -demo -demoWave 14 -demoCastle 5 -demoVillage 2 -demoSkins; sleep 14; shot 27-skins

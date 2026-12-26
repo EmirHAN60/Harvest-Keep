@@ -131,8 +131,8 @@ enum IconFactory {
         let isBundle = perks.count > 1
         if perks.contains(.castleSkin) {
             let castle = CastleArt.draw(level: 4, isFrosted: true)
-            castle.setScale(0.24)
-            castle.position = CGPoint(x: isBundle ? -8 : 0, y: -14)
+            castle.setScale(isBundle ? 0.2 : 0.23)
+            castle.position = CGPoint(x: isBundle ? -5 : 0, y: -14)
             parts.append(Shape.group([castle]))
         }
         if perks.contains(.farmerSkin) {

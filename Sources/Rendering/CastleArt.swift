@@ -120,8 +120,9 @@ enum CastleArt {
         var parts: [SKNode] = [
             Shape.box(center: center, size: Vec2(width, width), height: height, color: stone.shaded(0.97)),
             Shape.stoneRows(center: center, halfWidth: width / 2, halfDepth: width / 2, base: 0, height: height, step: 9),
-            Shape.box(center: center, size: Vec2(width + 0.16, width + 0.16), height: 8, base: height, color: stone.shaded(1.08))
+            Shape.box(center: center, size: Vec2(width + 0.16, width + 0.16), height: 8, base: height, color: isFrosted ? Theme.snow : stone.shaded(1.08))
         ]
+        if isFrosted { parts.append(icicles(center: center, half: (width + 0.16) / 2, base: height)) }
         if level >= 5 {
             parts.append(Shape.box(center: center, size: Vec2(width + 0.18, width + 0.18), height: 2.5, base: height, color: Theme.coin))
         }
@@ -165,9 +166,25 @@ enum CastleArt {
         return Shape.group(parts)
     }
 
+    /// Ice hanging from the two visible edges of a square ledge.
+    private static func icicles(center: Vec2, half: Double, base: CGFloat) -> SKNode {
+        let left = IsoProjection.point(center + Vec2(-half, half), height: base)
+        let front = IsoProjection.point(center + Vec2(half, half), height: base)
+        let right = IsoProjection.point(center + Vec2(half, -half), height: base)
+        var parts: [SKNode] = []
+        for (from, to) in [(left, front), (front, right)] {
+            for (index, length) in [CGFloat(7), 12, 8, 10].enumerated() {
+                let t = (CGFloat(index) + 0.5) / 4
+                let x = from.x + (to.x - from.x) * t, y = from.y + (to.y - from.y) * t + 1
+                parts.append(Shape.polygon([CGPoint(x: x - 2, y: y), CGPoint(x: x + 2, y: y), CGPoint(x: x, y: y - length)], fill: Theme.snow))
+            }
+        }
+        return Shape.group(parts)
+    }
+
     /// Snow on the upper part of a roof with the same measures.
     private static func snowCap(center: Vec2, half: Double, base: CGFloat, height: CGFloat) -> SKNode {
-        let share = 0.46
+        let share = 0.66
         return roof(center: center, half: half * share, base: base + height * CGFloat(1 - share), height: height * CGFloat(share) + 1, color: Theme.snow)
     }
 
