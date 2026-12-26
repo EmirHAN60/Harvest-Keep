@@ -2,11 +2,10 @@ import GoogleMobileAds
 import OSLog
 import UIKit
 
-/// Shows AdMob interstitials between runs. Every failure ends in "no ad", never in a blocked game.
+/// Loads and shows AdMob interstitials. Every failure ends in "no ad", never in a blocked game.
+/// When one is allowed is decided by `AdService`.
 @MainActor
 final class InterstitialAds: NSObject {
-    var pacing = AdPacing()
-
     private let unitID: String
     private let slot: AdSlot<InterstitialAd>
     private var completion: (() -> Void)?
@@ -21,12 +20,12 @@ final class InterstitialAds: NSObject {
         if !unitID.isEmpty { slot.start() }
     }
 
-    /// Shows an ad if one is due and ready. `completion` always runs exactly once.
-    func showIfDue(from presenter: UIViewController?, completion: @escaping () -> Void) {
-        let now = Date()
-        guard pacing.isAdDue(at: now), let presenter, let ad = slot.ad else { return completion() }
+    var isReady: Bool { slot.ad != nil }
+
+    /// `completion` always runs exactly once.
+    func show(from presenter: UIViewController, completion: @escaping () -> Void) {
+        guard let ad = slot.ad else { return completion() }
         self.completion = completion
-        pacing.adShown(at: now)
         ad.fullScreenContentDelegate = self
         ad.present(from: presenter)
     }

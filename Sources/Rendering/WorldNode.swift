@@ -4,13 +4,16 @@ import SpriteKit
 @MainActor
 final class WorldNode: SKNode {
     private struct DyingBody {
-        let node: SKNode
+        let node: CharacterNode
+        let look: String
         var remaining: CGFloat
     }
 
     private struct Body {
         let node: CharacterNode
         let tier: Int
+        /// Everyone with the same look can use the same body.
+        let look: String
     }
 
     private struct FallingMeteor {
@@ -20,6 +23,9 @@ final class WorldNode: SKNode {
     }
 
     let effects: EffectsLayer
+    private let parallax: ParallaxNode
+    /// The skins from the shop that are worn right now.
+    private var wardrobe: Wardrobe
     private let simulation: GameSimulation
     private let baker: TextureBaker
     private let ground: GroundNode
@@ -44,6 +50,9 @@ final class WorldNode: SKNode {
     private var arrows: [Int: SKSpriteNode] = [:]
     private var looseCoins: [Int: SKSpriteNode] = [:]
     private var dying: [DyingBody] = []
+    // Bodies, arrows and coins that wait for their next use.
+    private let idleBodies = NodePool<CharacterNode>(limit: 40)
+    private let idleSprites = NodePool<SKSpriteNode>(limit: 90)
     private var slashRemaining: CGFloat = 0
     private var slashDirection: CGFloat = 1
     private var castleKick: CGFloat = 0
@@ -53,19 +62,21 @@ final class WorldNode: SKNode {
     private static let deathSeconds: CGFloat = 0.3
     private static let meteorSeconds: CGFloat = 0.32
 
-    init(simulation: GameSimulation, baker: TextureBaker) {
+    init(simulation: GameSimulation, baker: TextureBaker, wardrobe: Wardrobe) {
         self.simulation = simulation
         self.baker = baker
+        self.wardrobe = wardrobe
+        parallax = ParallaxNode(baker: baker)
         effects = EffectsLayer(baker: baker)
         ground = GroundNode(simulation: simulation, baker: baker)
         field = FieldNode(simulation: simulation, baker: baker)
         station = StationNode(config: simulation.config.station, baker: baker)
         village = VillageNode(config: simulation.config, baker: baker)
         let level = simulation.castleLevel
-        castle = baker.sprite("castle.\(level)", finish: .building) { CastleArt.draw(level: level) }
+        castle = baker.sprite(Self.castlePicture(level: level, isFrosted: wardrobe.castle))
         castleCover = Cover(castle, at: simulation.config.castle.position, halfWidth: 54, minimum: 0.7)
         dome = baker.sprite("dome", draw: SpriteFactory.dome)
-        hero = CharacterNode(look: .hero(tier: simulation.skinTier), baker: baker)
+        hero = CharacterNode(look: .hero(tier: simulation.skinTier, isFestive: wardrobe.farmer), baker: baker)
         stack = StackNode(baker: baker)
         helperStack = StackNode(baker: baker)
         slash = baker.sprite("slash", draw: SpriteFactory.slash)
@@ -73,6 +84,7 @@ final class WorldNode: SKNode {
         selection = SpriteFactory.selection()
         super.init()
 
+        addChild(parallax)
         addChild(ground)
         addChild(field)
         addChild(station)
@@ -102,13 +114,30 @@ final class WorldNode: SKNode {
     /// Bakes the look of the next ten waves long before it appears.
     private func prepareNextSkins() {
         let tier = simulation.skinTier + 1, ally = SkinTier(index: tier, side: .ally)
-        var looks: [CharacterLook] = [.hero(tier: tier), .helper(tier: tier)]
+        var looks: [CharacterLook] = [.hero(tier: tier, isFestive: wardrobe.farmer), .helper(tier: tier)]
         for kind in UnitKind.allCases { looks.append(.unit(kind, tier: tier)) }
         for kind in EnemyKind.allCases { looks.append(.enemy(kind, tier: tier)) }
         var pictures: [Picture] = [TowerArt.basePicture(tier: ally), TowerArt.frontPicture(tier: ally)]
         for look in looks { pictures += [look.torsoPicture, look.weaponPicture] }
         baker.prepare(pictures)
     }
+
+    private static func castlePicture(level: Int, isFrosted: Bool) -> Picture {
+        Picture(key: "castle.\(level)" + (isFrosted ? ".frost" : ""), finish: .building) { CastleArt.draw(level: level, isFrosted: isFrosted) }
+    }
+
+    /// Changes skins in the middle of a run.
+    func wear(_ new: Wardrobe) {
+        guard new != wardrobe else { return }
+        let old = wardrobe
+        wardrobe = new
+        if new.castle != old.castle { baker.apply(Self.castlePicture(level: simulation.castleLevel, isFrosted: new.castle), to: castle) }
+        if new.farmer != old.farmer { dressHero() }
+        prepareNextSkins()
+    }
+
+    /// Call after the camera moved.
+    func updateParallax(_ dt: CGFloat, camera: CGPoint) { parallax.update(dt, camera: camera) }
 
     @available(*, unavailable)
     required init?(coder aDecoder: NSCoder) {
@@ -220,7 +249,7 @@ final class WorldNode: SKNode {
                       color: CharacterLook.fighter(kind, tier: fighters[id]?.tier ?? 0).body, count: 12, speed: 120, size: 1)
         lastCooldowns[id] = nil
         guard let body = fighters.removeValue(forKey: id) else { return }
-        dying.append(DyingBody(node: body.node, remaining: Self.deathSeconds))
+        dying.append(DyingBody(node: body.node, look: body.look, remaining: Self.deathSeconds))
     }
 
     func showHeal(at ground: Vec2, amount: Int) {
@@ -263,7 +292,7 @@ final class WorldNode: SKNode {
 
     func showCastleUpgraded() {
         let level = simulation.castleLevel
-        baker.apply("castle.\(level)", to: castle, finish: .building) { CastleArt.draw(level: level) }
+        baker.apply(Self.castlePicture(level: level, isFrosted: wardrobe.castle), to: castle)
         castleKick = 1.6
         celebrateCastle(Theme.coin)
         celebrateCastle(Theme.stone)
@@ -287,16 +316,22 @@ final class WorldNode: SKNode {
 
     /// Dresses the hero and every ally in the new tier. Enemies keep theirs until the next ones arrive.
     func showSkinUpgrade() {
-        hero.removeFromParent()
-        hero = CharacterNode(look: .hero(tier: simulation.skinTier), baker: baker)
-        hero.pop()
-        addChild(hero)
+        dressHero()
+        // Nobody will wear the old looks again.
+        idleBodies.empty()
         sparkle(at: simulation.heroPosition)
         if simulation.helper != nil { showHelper() }
         for unit in simulation.units { sparkle(at: unit.position) }
         village.upgradeTowers(skinTier: simulation.skinTier)
         prepareNextSkins()
         for tower in simulation.towers { sparkle(at: tower.position) }
+    }
+
+    private func dressHero() {
+        hero.removeFromParent()
+        hero = CharacterNode(look: .hero(tier: simulation.skinTier, isFestive: wardrobe.farmer), baker: baker)
+        hero.pop()
+        addChild(hero)
     }
 
     func showSkill(_ skill: SkillKind) {
@@ -438,7 +473,10 @@ final class WorldNode: SKNode {
             let t = max(0, dying[index].remaining / Self.deathSeconds)
             dying[index].node.alpha = t
             dying[index].node.setScale(0.4 + 0.6 * t)
-            if t == 0 { dying.remove(at: index).node.removeFromParent() }
+            if t == 0 {
+                let body = dying.remove(at: index)
+                idleBodies.give(body.node, key: body.look)
+            }
         }
     }
 
@@ -448,19 +486,39 @@ final class WorldNode: SKNode {
             if body.tier == fighter.skinTier { return body.node }
             body.node.removeFromParent()
         }
-        var team = CharacterNode.Team.ally
-        if case .enemy = fighter.kind { team = .enemy }
-        let node = CharacterNode(look: .fighter(fighter.kind, tier: fighter.skinTier), baker: baker, team: team)
+        let look = CharacterLook.fighter(fighter.kind, tier: fighter.skinTier)
+        let key = "\(look.name).\(look.tier.key)"
+        let node = idleBodies.take(key) ?? newBody(look, isEnemy: look.tier.side == .enemy)
+        node.reset()
         node.pop()
-        fighters[fighter.id] = Body(node: node, tier: fighter.skinTier)
+        fighters[fighter.id] = Body(node: node, tier: fighter.skinTier, look: key)
+        return node
+    }
+
+    private func newBody(_ look: CharacterLook, isEnemy: Bool) -> CharacterNode {
+        let node = CharacterNode(look: look, baker: baker, team: isEnemy ? .enemy : .ally)
         addChild(node)
         return node
+    }
+
+    /// A small sprite from the pool, or a new one.
+    private func sprite(_ key: String, finish: Finish? = nil, draw: @MainActor () -> SKNode) -> SKSpriteNode {
+        if let used = idleSprites.take(key) { return used }
+        let new = baker.sprite(key, finish: finish, draw: draw)
+        new.name = key
+        addChild(new)
+        return new
+    }
+
+    private func putAway(_ sprite: SKSpriteNode?) {
+        guard let sprite, let key = sprite.name else { return }
+        idleSprites.give(sprite, key: key)
     }
 
     private func updateArrows() {
         let live = Set(simulation.projectiles.map(\.id))
         for id in arrows.keys where !live.contains(id) {
-            arrows.removeValue(forKey: id)?.removeFromParent()
+            putAway(arrows.removeValue(forKey: id))
         }
         for projectile in simulation.projectiles {
             let height = arcHeight(projectile)
@@ -471,12 +529,12 @@ final class WorldNode: SKNode {
                 arrow.isHidden = false
             } else {
                 let isFlask = projectile.splashRadius > 0
-                let arrow = isFlask ? baker.sprite("flask", draw: SpriteFactory.flask) : baker.sprite("arrow", draw: SpriteFactory.arrow)
+                let arrow = isFlask ? sprite("flask", draw: SpriteFactory.flask) : sprite("arrow", draw: SpriteFactory.arrow)
                 arrow.position = point
                 arrow.zPosition = 850
                 // Hidden for one frame, until its direction is known.
                 arrow.isHidden = true
-                addChild(arrow)
+                arrow.zRotation = 0
                 arrows[projectile.id] = arrow
             }
         }
@@ -485,19 +543,18 @@ final class WorldNode: SKNode {
     private func updateLooseCoins() {
         let live = Set(simulation.looseCoins.map(\.id))
         for id in looseCoins.keys where !live.contains(id) {
-            looseCoins.removeValue(forKey: id)?.removeFromParent()
+            putAway(looseCoins.removeValue(forKey: id))
         }
         for coin in simulation.looseCoins {
-            let sprite = looseCoins[coin.id] ?? {
-                let new = baker.sprite("coin", finish: .figure, draw: SpriteFactory.coin)
+            let node = looseCoins[coin.id] ?? {
+                let new = sprite("coin", finish: .figure, draw: SpriteFactory.coin)
                 new.setScale(0.85)
-                addChild(new)
                 looseCoins[coin.id] = new
                 return new
             }()
             let hop = coin.isPulled ? 26 : 9 + abs(sin(time * 4 + CGFloat(coin.id))) * 5
-            sprite.position = IsoProjection.point(coin.position, height: hop)
-            sprite.zPosition = coin.isPulled ? 860 : IsoProjection.depth(coin.position)
+            node.position = IsoProjection.point(coin.position, height: hop)
+            node.zPosition = coin.isPulled ? 860 : IsoProjection.depth(coin.position)
         }
     }
 

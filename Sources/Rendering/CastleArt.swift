@@ -27,13 +27,14 @@ enum CastleArt {
         return (plan.keep + (level >= 5 ? 74 : 34)) * plan.scale
     }
 
-    static func draw(level: Int) -> SKNode {
+    /// `isFrosted` is the skin from the shop: icy walls, blue roofs and snow. It only changes the look.
+    static func draw(level: Int, isFrosted: Bool = false) -> SKNode {
         let plan = plan(level)
-        let stone = pick(Theme.castleWalls, level)
-        let roofColor = pick(Theme.castleRoofs, level)
+        let stone = pick(isFrosted ? Theme.frostWalls : Theme.castleWalls, level)
+        let roofColor = pick(isFrosted ? Theme.frostRoofs : Theme.castleRoofs, level)
 
         func corner(_ x: Double, _ y: Double) -> SKNode {
-            tower(at: Vec2(x, y), height: plan.tower, level: level, stone: stone, roofColor: roofColor)
+            tower(at: Vec2(x, y), height: plan.tower, level: level, stone: stone, roofColor: roofColor, isFrosted: isFrosted)
         }
 
         var parts: [SKNode] = [Shape.soft(width: 270, height: 152, alpha: 0.42)]
@@ -48,7 +49,7 @@ enum CastleArt {
         }
         if level >= 5 { parts.append(trim(half: 1.05, z: plan.wall - 6)) }
         if level >= 3 { parts.append(merlons(half: 1.0, base: plan.wall, color: stone, front: false)) }
-        parts.append(keep(level: level, plan: plan, stone: stone, roofColor: roofColor))
+        parts.append(keep(level: level, plan: plan, stone: stone, roofColor: roofColor, isFrosted: isFrosted))
         if level >= 3 { parts.append(merlons(half: 1.0, base: plan.wall, color: stone, front: true)) }
         parts.append(gate(level: level))
         parts.append(corner(-1, 1))
@@ -70,7 +71,7 @@ enum CastleArt {
 
     // MARK: Parts
 
-    private static func keep(level: Int, plan: Plan, stone: UIColor, roofColor: UIColor) -> SKNode {
+    private static func keep(level: Int, plan: Plan, stone: UIColor, roofColor: UIColor, isFrosted: Bool) -> SKNode {
         let half = 0.56
         var parts: [SKNode] = [
             Shape.box(size: Vec2(half * 2, half * 2), height: plan.keep - plan.wall, base: plan.wall, color: stone.shaded(1.05)),
@@ -89,6 +90,7 @@ enum CastleArt {
         let roofHalf = level >= 5 ? 0.5 : 0.72
         let roofHeight: CGFloat = level >= 5 ? 38 : 24 + CGFloat(level) * 3
         parts.append(roof(center: .zero, half: roofHalf, base: top, height: roofHeight, color: roofColor))
+        if isFrosted { parts.append(snowCap(center: .zero, half: roofHalf, base: top, height: roofHeight)) }
         let tip = top + roofHeight
         if level >= 6 {
             parts.append(Shape.soft(width: 96, height: 96, color: Theme.gemLight, alpha: 0.7, at: CGPoint(x: 0, y: tip + 12)))
@@ -101,7 +103,7 @@ enum CastleArt {
         return Shape.group(parts)
     }
 
-    private static func tower(at center: Vec2, height: CGFloat, level: Int, stone: UIColor, roofColor: UIColor) -> SKNode {
+    private static func tower(at center: Vec2, height: CGFloat, level: Int, stone: UIColor, roofColor: UIColor, isFrosted: Bool) -> SKNode {
         let foot = IsoProjection.point(center)
         if level == 1 {
             // Sharpened logs instead of towers.
@@ -135,6 +137,7 @@ enum CastleArt {
         } else if level >= 4 {
             let roofHeight: CGFloat = level >= 6 ? 40 : 31
             parts.append(roof(center: center, half: 0.44, base: height + 8, height: roofHeight, color: roofColor))
+            if isFrosted { parts.append(snowCap(center: center, half: 0.44, base: height + 8, height: roofHeight)) }
             if level >= 5 {
                 parts.append(Shape.ellipse(width: 7, height: 7, fill: Theme.coin, at: CGPoint(x: foot.x, y: foot.y + height + 8 + roofHeight)))
             }
@@ -160,6 +163,12 @@ enum CastleArt {
         }
         parts.append(Shape.line([front, peak], color: color.shaded(1.25), width: 1.5))
         return Shape.group(parts)
+    }
+
+    /// Snow on the upper part of a roof with the same measures.
+    private static func snowCap(center: Vec2, half: Double, base: CGFloat, height: CGFloat) -> SKNode {
+        let share = 0.46
+        return roof(center: center, half: half * share, base: base + height * CGFloat(1 - share), height: height * CGFloat(share) + 1, color: Theme.snow)
     }
 
     private static func flag(at foot: CGPoint, color: UIColor) -> SKNode {

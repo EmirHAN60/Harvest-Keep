@@ -3,6 +3,9 @@ import SpriteKit
 /// Everything a tap on a card can ask for. `GameScene` carries it out.
 enum CardAction: Equatable {
     case resume, replay, openShop, closeShop, privacy, declineLastStand, toggleSound
+    case openSettings, closeSettings, toggleReminders, openPrivacyPolicy
+    case collectGift, acceptReminders, declineReminders
+    case showShelf(ShopShelf), restorePurchases, toggleWearing(Perk)
     case watchVideo(VideoReward)
     case use(SkillKind)
     case boost(LastStandBoost.Kind)
@@ -17,6 +20,8 @@ enum VideoReward: Equatable {
     case continueRun
     /// Uses a skill without paying gems.
     case skill(SkillKind)
+    /// Collects the daily gems, doubled.
+    case dailyGift
 }
 
 /// A dimmed screen with a card on top. The cards themselves are built in `OverlayNode+Cards.swift`.
@@ -109,12 +114,13 @@ final class OverlayNode: SKNode {
     }
 
     /// The card's main button: large, green and gently pulsing.
-    func addMainButton(_ title: String, at point: CGPoint, icon: SKNode? = nil, color: UIColor = Theme.positive, action: CardAction) {
+    func addMainButton(_ title: String, at point: CGPoint, icon: SKNode? = nil, width: CGFloat = 230, textSize: CGFloat = 25,
+                       color: UIColor = Theme.positive, action: CardAction) {
         let button = SKNode()
         add(button, at: point)
-        button.addChild(Shape.roundedRect(CGRect(x: -115, y: -32, width: 230, height: 64), radius: 22, fill: color))
-        let label = Shape.label(title, size: 25)
-        label.fit(width: icon == nil ? 200 : 150)
+        button.addChild(Shape.roundedRect(CGRect(x: -width / 2, y: -32, width: width, height: 64), radius: 22, fill: color))
+        let label = Shape.label(title, size: textSize)
+        label.fit(width: width - (icon == nil ? 30 : 74))
         label.zPosition = 1
         button.addChild(label)
         if let icon {
@@ -125,7 +131,7 @@ final class OverlayNode: SKNode {
             label.position.x = 21
         }
         pulsing = button
-        addTarget(button, size: CGSize(width: 230, height: 64), action: action)
+        addTarget(button, size: CGSize(width: width, height: 64), action: action)
     }
 
     func addSmallButton(_ title: String, at point: CGPoint, width: CGFloat = 180, color: UIColor = Theme.panelLight, action: CardAction) {

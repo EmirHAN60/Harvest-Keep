@@ -101,6 +101,86 @@
       "productID" : "com.example.harvestkeep.gems.treasury",
       "referenceName" : "Treasury of gems",
       "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "3.99",
+      "familyShareable" : false,
+      "internalID" : "6500000006",
+      "localizations" : [
+        {
+          "description" : "No more ads between runs.",
+          "displayName" : "Remove ads",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Oyunlar arasında reklam çıkmaz.",
+          "displayName" : "Reklamları kaldır",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.removeads",
+      "referenceName" : "Remove Ads",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6500000007",
+      "localizations" : [
+        {
+          "description" : "A festive look for your farmer.",
+          "displayName" : "Festival farmer",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Çiftçin için şenlik görünümü.",
+          "displayName" : "Şenlik çiftçisi",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.skin.farmer",
+      "referenceName" : "Festival farmer",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6500000008",
+      "localizations" : [
+        {
+          "description" : "A snowy look for your castle.",
+          "displayName" : "Frost castle",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Kalen için karlı bir görünüm.",
+          "displayName" : "Buz kalesi",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.skin.castle",
+      "referenceName" : "Frost castle",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "6500000009",
+      "localizations" : [
+        {
+          "description" : "Festival farmer and Frost castle.",
+          "displayName" : "Skin bundle",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Şenlik çiftçisi ve Buz kalesi.",
+          "displayName" : "Görünüm paketi",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.skin.bundle",
+      "referenceName" : "Skin bundle",
+      "type" : "NonConsumable"
     }
   ],
   "settings" : {

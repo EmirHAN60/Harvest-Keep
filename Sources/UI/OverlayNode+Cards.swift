@@ -9,9 +9,9 @@ extension OverlayNode {
         let wave: Int
     }
 
-    /// `canContinue` adds the video that brings the castle back.
+    /// `canContinue` adds the video that brings the castle back. Only the buttons react, so a busy thumb can't skip the results.
     static func gameOver(size: CGSize, results: Results, gems: Int, canContinue: Bool) -> OverlayNode {
-        let overlay = OverlayNode(size: size, defaultAction: canContinue ? nil : .replay)
+        let overlay = OverlayNode(size: size, defaultAction: nil)
         overlay.addPanel(height: canContinue ? 434 : 380, centerY: canContinue ? -27 : 0)
         overlay.card.position.y = canContinue ? 27 : 0
         overlay.addLine(L10n.gameOver, size: 30, at: CGPoint(x: 0, y: 146))
@@ -21,7 +21,8 @@ extension OverlayNode {
         overlay.addLine(results.isNewBest ? L10n.newBest : L10n.best(results.best), size: 18, at: CGPoint(x: 0, y: -8),
                         color: results.isNewBest ? Theme.coin : Theme.textDim)
         if canContinue {
-            overlay.addMainButton(L10n.continueRun, at: CGPoint(x: 0, y: -74), icon: IconFactory.play(), color: Theme.coinDark, action: .watchVideo(.continueRun))
+            overlay.addMainButton(L10n.continueRun, at: CGPoint(x: 0, y: -74), icon: IconFactory.play(), width: 270, textSize: 20,
+                                  color: Theme.coinDark, action: .watchVideo(.continueRun))
             overlay.addSmallButton(L10n.replay, at: CGPoint(x: 0, y: -142), width: 200, action: .replay)
             overlay.addWallet(gems, at: CGPoint(x: 0, y: -196))
         } else {
@@ -31,17 +32,63 @@ extension OverlayNode {
         return overlay
     }
 
-    static func paused(size: CGSize, gems: Int, isMuted: Bool, showsPrivacy: Bool) -> OverlayNode {
+    static func paused(size: CGSize, gems: Int) -> OverlayNode {
         let overlay = OverlayNode(size: size, defaultAction: .resume)
-        overlay.addPanel(height: showsPrivacy ? 360 : 310)
-        let top: CGFloat = showsPrivacy ? 135 : 110
-        overlay.addLine(L10n.paused, size: 30, at: CGPoint(x: 0, y: top))
-        overlay.addMainButton(L10n.resume, at: CGPoint(x: 0, y: top - 80), action: .resume)
-        overlay.addWallet(gems, at: CGPoint(x: 0, y: top - 152))
-        overlay.addSmallButton(isMuted ? L10n.soundOff : L10n.soundOn, at: CGPoint(x: 0, y: top - 204), action: .toggleSound)
-        if showsPrivacy {
-            overlay.addSmallButton(L10n.privacy, at: CGPoint(x: 0, y: top - 254), action: .privacy)
+        overlay.addPanel(height: 310)
+        overlay.addLine(L10n.paused, size: 30, at: CGPoint(x: 0, y: 110))
+        overlay.addMainButton(L10n.resume, at: CGPoint(x: 0, y: 30), action: .resume)
+        overlay.addWallet(gems, at: CGPoint(x: 0, y: -42))
+        overlay.addSmallButton(L10n.settings, at: CGPoint(x: 0, y: -94), action: .openSettings)
+        return overlay
+    }
+
+    /// `showsPrivacyChoices` is true only where the law gives players a choice about ad data.
+    static func settings(size: CGSize, isMuted: Bool, hasReminders: Bool, showsPrivacyChoices: Bool) -> OverlayNode {
+        let overlay = OverlayNode(size: size, defaultAction: nil)
+        var rows: [(title: String, action: CardAction)] = [
+            (isMuted ? L10n.soundOff : L10n.soundOn, .toggleSound),
+            (hasReminders ? L10n.remindersOn : L10n.remindersOff, .toggleReminders),
+            (L10n.privacyPolicy, .openPrivacyPolicy)
+        ]
+        if showsPrivacyChoices { rows.append((L10n.privacy, .privacy)) }
+        let height = 170 + CGFloat(rows.count) * 52
+        let top = height / 2
+        overlay.addPanel(height: height)
+        overlay.addLine(L10n.settings, size: 28, at: CGPoint(x: 0, y: top - 40))
+        for (index, row) in rows.enumerated() {
+            overlay.addSmallButton(row.title, at: CGPoint(x: 0, y: top - 98 - CGFloat(index) * 52), width: 240, action: row.action)
         }
+        overlay.addSmallButton(L10n.back, at: CGPoint(x: 0, y: -top + 42), color: Theme.positive, action: .closeSettings)
+        return overlay
+    }
+
+    /// The free gems of the day. `videoGems` is nil while no rewarded video is loaded.
+    static func dailyGift(size: CGSize, gems: Int, videoGems: Int?) -> OverlayNode {
+        let overlay = OverlayNode(size: size, defaultAction: nil)
+        // The video button joins at the bottom, so nothing moves under the player's thumb when a video finishes loading.
+        let top: CGFloat = 165, height: CGFloat = videoGems == nil ? 330 : 386
+        overlay.addPanel(height: height, centerY: top - height / 2)
+        overlay.addLine(L10n.giftTitle, size: 28, at: CGPoint(x: 0, y: top - 42))
+        overlay.add(Shape.soft(width: 230, height: 130, color: Theme.gemLight, alpha: 0.3), at: CGPoint(x: 0, y: top - 112), depth: 0.5)
+        overlay.addGemAmount(gems, size: 50, at: CGPoint(x: 0, y: top - 112), depth: 2)
+        overlay.addLine(L10n.giftNote, size: 14, at: CGPoint(x: 0, y: top - 168), color: Theme.textDim)
+        overlay.addMainButton(L10n.giftCollect, at: CGPoint(x: 0, y: top - 232), action: .collectGift)
+        if let videoGems {
+            overlay.addSmallButton(L10n.giftDouble(gems: videoGems), at: CGPoint(x: 0, y: top - 306), width: 250, color: Theme.coinDark,
+                                   action: .watchVideo(.dailyGift))
+        }
+        return overlay
+    }
+
+    /// Asked once, before iOS shows its own question.
+    static func reminders(size: CGSize, gems: Int) -> OverlayNode {
+        let overlay = OverlayNode(size: size, defaultAction: nil)
+        overlay.addPanel(height: 330)
+        overlay.addLine(L10n.reminderAskTitle, size: 23, at: CGPoint(x: 0, y: 122))
+        overlay.addGemAmount(gems, size: 34, at: CGPoint(x: 0, y: 74))
+        overlay.addParagraph(L10n.reminderAsk(gems: gems), size: 15, at: CGPoint(x: 0, y: 20), width: 250)
+        overlay.addMainButton(L10n.reminderAskYes, at: CGPoint(x: 0, y: -56), action: .acceptReminders)
+        overlay.addSmallButton(L10n.noThanks, at: CGPoint(x: 0, y: -124), action: .declineReminders)
         return overlay
     }
 
@@ -88,25 +135,6 @@ extension OverlayNode {
             overlay.addWatchButton(at: CGPoint(x: 104, y: y))
         }
         overlay.addSmallButton(L10n.noThanks, at: CGPoint(x: 0, y: -top + 38), width: 240, action: .declineLastStand)
-        return overlay
-    }
-
-    static func shop(size: CGSize, store: GemStore, gems: Int, notice: String?, busyProduct: String?) -> OverlayNode {
-        let overlay = OverlayNode(size: size, defaultAction: nil)
-        let offers = store.offers
-        let rowHeight: CGFloat = 76
-        let height = 190 + CGFloat(max(offers.count, 1)) * rowHeight
-        let top = height / 2
-        overlay.addPanel(width: 350, height: height)
-        overlay.addLine(L10n.shop, size: 28, at: CGPoint(x: 0, y: top - 34), width: 230)
-        overlay.addGemAmount(gems, size: 18, at: CGPoint(x: 0, y: top - 68))
-        for (index, offer) in offers.enumerated() {
-            overlay.addOffer(offer, index: index, y: top - 128 - CGFloat(index) * rowHeight, isLoading: store.status == .loading,
-                             isBusy: offer.pack.productID == busyProduct)
-        }
-        let status = notice ?? (store.status == .unavailable ? L10n.shopOffline : L10n.shopNote)
-        overlay.addLine(status, size: 12, at: CGPoint(x: 0, y: -top + 68), color: notice == nil ? Theme.textDim : Theme.coin, width: 316)
-        overlay.addSmallButton(L10n.back, at: CGPoint(x: 0, y: -top + 32), action: .closeShop)
         return overlay
     }
 
@@ -157,30 +185,5 @@ extension OverlayNode {
         }
         add(IconFactory.heart(size: 17), at: CGPoint(x: x, y: y - 15))
         addLine("+" + rescue.healFraction.formatted(.percent.precision(.fractionLength(0))), size: 14, at: CGPoint(x: x + 14, y: y - 15), align: .left)
-    }
-
-    private func addOffer(_ offer: GemStore.Offer, index: Int, y: CGFloat, isLoading: Bool, isBusy: Bool) {
-        let row = Shape.roundedRect(CGRect(x: -160, y: -34, width: 320, height: 68), radius: 17, fill: Theme.panelLight)
-        add(row, at: CGPoint(x: 0, y: y), depth: 0.5)
-
-        // A bigger pack shows a bigger pile.
-        for pile in 0...min(index, 4) {
-            let gem = SpriteFactory.gem()
-            gem.setScale(1.05)
-            add(gem, at: CGPoint(x: -128 + [0, 13, -13, 7, -7][pile], y: y + [-6, -8, -8, 8, 8][pile]), depth: 1 + CGFloat(pile) * 0.1)
-        }
-        let hasBonus = offer.bonusPercent > 0
-        addLine(offer.pack.gems.formatted(), size: 22, at: CGPoint(x: -94, y: hasBonus ? y + 11 : y), width: 110, align: .left)
-        if hasBonus {
-            let bonus = (Double(offer.bonusPercent) / 100).formatted(.percent.precision(.fractionLength(0)))
-            addLine("+" + bonus, size: 14, at: CGPoint(x: -94, y: y - 14), color: Theme.coin, align: .left)
-        }
-
-        let isBuyable = offer.price != nil && !isBusy
-        let button = Shape.roundedRect(CGRect(x: -54, y: -22, width: 108, height: 44), radius: 15, fill: isBuyable ? Theme.positive : Theme.panel)
-        add(button, at: CGPoint(x: 96, y: y))
-        let title = isBusy || (offer.price == nil && isLoading) ? "…" : offer.price ?? "–"
-        addLine(title, size: 17, at: CGPoint(x: 96, y: y), width: 94)
-        if isBuyable { addTarget(button, size: CGSize(width: 108, height: 44), action: .buy(productID: offer.pack.productID)) }
     }
 }

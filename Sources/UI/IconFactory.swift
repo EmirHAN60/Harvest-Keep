@@ -118,6 +118,32 @@ enum IconFactory {
         }
     }
 
+    /// Shop picture for Remove Ads, a skin or a bundle.
+    static func icon(for perks: Set<Perk>) -> SKNode {
+        if perks.contains(.removeAds) {
+            return Shape.group([
+                Shape.roundedRect(CGRect(x: -17, y: -12, width: 34, height: 24), radius: 5, fill: Theme.text),
+                Shape.polygon([CGPoint(x: -5, y: 7), CGPoint(x: -5, y: -7), CGPoint(x: 8, y: 0)], fill: Theme.panel),
+                Shape.line([CGPoint(x: -17, y: -16), CGPoint(x: 17, y: 16)], color: Theme.danger, width: 5)
+            ])
+        }
+        var parts: [SKNode] = []
+        let isBundle = perks.count > 1
+        if perks.contains(.castleSkin) {
+            let castle = CastleArt.draw(level: 4, isFrosted: true)
+            castle.setScale(0.24)
+            castle.position = CGPoint(x: isBundle ? -8 : 0, y: -14)
+            parts.append(Shape.group([castle]))
+        }
+        if perks.contains(.farmerSkin) {
+            let farmer = CharacterLook.hero(tier: 0, isFestive: true).drawTorso()
+            farmer.setScale(isBundle ? 0.62 : 0.86)
+            farmer.position = CGPoint(x: isBundle ? 13 : 0, y: isBundle ? -20 : -27)
+            parts.append(Shape.group([farmer]))
+        }
+        return Shape.group(parts)
+    }
+
     static func cross() -> SKNode {
         Shape.group([
             Shape.line([CGPoint(x: -6, y: -6), CGPoint(x: 6, y: 6)], color: .white, width: 4),

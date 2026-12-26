@@ -27,6 +27,14 @@ final class GameScene: SKScene {
     private var busyProduct: String?
     private var phase = Phase.playing
     private var isShowingAd = false
+    /// Which card replaces the plain pause card, so a redraw brings the right one back.
+    private var isInSettings = false
+    private var isShowingGift = false
+    private var giftHasVideo = false
+    private var shelf = ShopShelf.gems
+    private var isRestoring = false
+    /// The best score before this run.
+    private var bestAtStart = 0
     /// A touch that may turn out to be a tap on a soldier instead of a drag.
     private var possibleTap: (touch: UITouch, start: CGPoint, time: TimeInterval)?
     private var insets = UIEdgeInsets.zero
@@ -71,9 +79,14 @@ final class GameScene: SKScene {
         cameraNode.addChild(joystick)
         NotificationCenter.default.addObserver(self, selector: #selector(appWillResignActive),
                                                name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(appDidBecomeActive),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
         haptics.prepare()
         services.profile.giveWelcomeGift(config.gems.welcomeGift)
-        services.store.onChange = { [weak self] in self?.redrawShop() }
+        services.store.onChange = { [weak self] in
+            self?.redrawShop()
+            self?.dressUp()
+        }
         #if DEBUG
         if let demo { services.ads.pacing = demo.adPacing }
         #endif
@@ -97,11 +110,12 @@ final class GameScene: SKScene {
         overlay?.removeFromParent()
         overlay = nil
         world?.removeFromParent()
-        simulation = GameSimulation(config: config, bestToBeat: services.profile.best)
+        bestAtStart = services.profile.best
+        simulation = GameSimulation(config: config, bestToBeat: bestAtStart)
         #if DEBUG
         demo?.prepare(simulation)
         #endif
-        let newWorld = WorldNode(simulation: simulation, baker: baker)
+        let newWorld = WorldNode(simulation: simulation, baker: baker, wardrobe: currentWardrobe)
         addChild(newWorld)
         world = newWorld
         phase = .playing
@@ -121,8 +135,15 @@ final class GameScene: SKScene {
         Logger(subsystem: "HarvestKeep", category: "art")
             .info("Baked \(baker.bakedCount) pictures in \(baker.bakeSeconds, format: .fixed(precision: 2)) s")
         if demo?.opensShop == true { openShop() }
+        if demo?.opensExtras == true { perform(.showShelf(.extras)) }
         if let skill = demo?.explainedSkill { explain(skill) }
+        if demo?.opensSettings == true {
+            pauseRun()
+            openSettings()
+        }
+        if let demo, !demo.showsGift { return }
         #endif
+        offerGift()
     }
 
     private func rebuildInterface() {
@@ -143,37 +164,60 @@ final class GameScene: SKScene {
 
     private func finishRun() {
         phase = .over
-        let isNewBest = services.profile.submit(simulation.score)
+        services.profile.submit(simulation.score)
         haptics.play(.failure)
-        showGameOver(isNewBest: isNewBest)
+        showGameOver()
         if let presenter { services.consent.askIfNeeded(from: presenter) }
     }
 
-    private func showGameOver(isNewBest: Bool) {
-        let results = OverlayNode.Results(score: simulation.score, best: services.profile.best, isNewBest: isNewBest, wave: simulation.wave)
-        show(.gameOver(size: size, results: results, gems: services.profile.gems, canContinue: simulation.canContinue && services.video.isReady),
+    private func showGameOver() {
+        let results = OverlayNode.Results(score: simulation.score, best: services.profile.best, isNewBest: simulation.score > bestAtStart, wave: simulation.wave)
+        show(.gameOver(size: size, results: results, gems: services.profile.gems, canContinue: simulation.canContinue && services.ads.isVideoReady),
              guardedFor: config.feel.replayGuardSeconds)
     }
 
-    /// Goes straight into the next run unless an ad is due and ready.
+    /// Goes straight into the next run unless an ad is due and ready. This is the only place with ads nobody asked for.
     private func replay() {
+        let profile = services.profile
+        if !profile.wasAskedAboutReminders, simulation.wave >= config.reminders.firstWaveToAsk, allowsReminderQuestion {
+            return show(.reminders(size: size, gems: config.gems.dailyGift), guardedFor: config.feel.replayGuardSeconds)
+        }
         services.ads.pacing.runFinished()
-        showAdIfDue { $0.startRun() }
-    }
-
-    private func showAdIfDue(then next: @escaping (GameScene) -> Void) {
         isShowingAd = true
-        services.ads.showIfDue(from: presenter) { [weak self] in
+        services.ads.showInterstitialIfDue(from: presenter) { [weak self] in
             guard let self else { return }
             isShowingAd = false
-            next(self)
+            startRun()
+        }
+    }
+
+    /// Automated runs have nobody who could answer.
+    private var allowsReminderQuestion: Bool {
+        #if DEBUG
+        return demo == nil
+        #else
+        return true
+        #endif
+    }
+
+    /// Asks iOS only after a yes, then goes on to the next run.
+    private func answerReminderQuestion(_ isWanted: Bool) {
+        guard isWanted else {
+            services.reminders.turnOff()
+            return replay()
+        }
+        // The card stays until iOS has its answer. More taps do nothing meanwhile.
+        overlayGuard = .infinity
+        Task {
+            _ = await services.reminders.turnOn()
+            replay()
         }
     }
 
     private func pauseRun() {
         guard phase == .playing else { return }
         phase = .paused
-        show(.paused(size: size, gems: services.profile.gems, isMuted: services.sound.isMuted, showsPrivacy: services.consent.needsPrivacyButton), guardedFor: 0)
+        show(.paused(size: size, gems: services.profile.gems), guardedFor: 0)
     }
 
     private func resumeRun() {
@@ -197,9 +241,65 @@ final class GameScene: SKScene {
     @objc private func appWillResignActive() {
         pauseRun()
         lastUpdate = nil
+        // iOS may close the app in the background, and the best score shouldn't get lost with the run.
+        if phase != .over { services.profile.submit(simulation.score) }
+    }
+
+    @objc private func appDidBecomeActive() {
+        services.reminders.refresh()
+        // A new day may have begun while the game was in the background.
+        let isPlainPause = phase == .paused && !isLastStand && explainedSkill == nil && !isInSettings && !isShowingGift
+        if isPlainPause, shop == nil, !isShowingAd, simulation.elapsed > 0 { offerGift() }
     }
 
     private var presenter: UIViewController? { view?.window?.rootViewController }
+
+    // MARK: Settings
+
+    private func openSettings() {
+        guard phase == .paused else { return }
+        isInSettings = true
+        show(.settings(size: size, isMuted: services.sound.isMuted, hasReminders: services.profile.wantsReminders,
+                       showsPrivacyChoices: services.consent.needsPrivacyButton), guardedFor: 0)
+    }
+
+    private func toggleReminders() {
+        if services.profile.wantsReminders {
+            services.reminders.turnOff()
+            return redrawCard()
+        }
+        Task {
+            let isAllowed = await services.reminders.turnOn()
+            redrawCard()
+            // iOS asks only once. After a no, only its own settings can change that.
+            if !isAllowed, let url = URL(string: UIApplication.openNotificationSettingsURLString) { _ = await UIApplication.shared.open(url) }
+        }
+    }
+
+    // MARK: Daily gift
+
+    /// Shows today's free gems, if they are still there. The run waits meanwhile.
+    private func offerGift() {
+        guard phase != .over, services.profile.isGiftReady() else { return }
+        phase = .paused
+        isShowingGift = true
+        giftHasVideo = services.ads.isVideoReady
+        let gems = config.gems.dailyGift
+        show(.dailyGift(size: size, gems: gems, videoGems: giftHasVideo ? gems * config.gems.dailyGiftVideoMultiplier : nil),
+             guardedFor: config.feel.replayGuardSeconds)
+    }
+
+    private func collectGift(_ gems: Int) {
+        isShowingGift = false
+        if services.profile.claimGift(gems) {
+            haptics.play(.success)
+            services.sound.play(.coin)
+            services.reminders.refresh()
+        }
+        // A new run starts right away. One that was interrupted waits for the player.
+        phase = .paused
+        if simulation.elapsed > 0 { redrawCard() } else { resumeRun() }
+    }
 
     // MARK: Gems
 
@@ -219,7 +319,7 @@ final class GameScene: SKScene {
         guard phase == .playing else { return }
         phase = .paused
         let cost = config.skill(skill).gemCost
-        let hasVideo = services.profile.gems < cost && videoSkillsLeft > 0 && services.video.isReady
+        let hasVideo = services.profile.gems < cost && videoSkillsLeft > 0 && services.ads.isVideoReady
         show(.skill(size: size, skill: skill, cost: cost, gems: services.profile.gems, hasVideo: hasVideo),
              guardedFor: config.feel.spendGuardSeconds)
         explainedSkill = skill
@@ -246,7 +346,7 @@ final class GameScene: SKScene {
         isLastStand = true
         haptics.play(.failure)
         // Without a loaded video, for example offline, the card simply leaves that row out.
-        let videoReward = services.video.isReady ? config.lastStand.videoReward : nil
+        let videoReward = services.ads.isVideoReady ? config.lastStand.videoReward : nil
         show(.lastStand(size: size, boosts: config.lastStand.boosts, videoReward: videoReward, gems: services.profile.gems),
              guardedFor: config.feel.spendGuardSeconds)
     }
@@ -254,11 +354,10 @@ final class GameScene: SKScene {
     /// The reward comes only after the whole video. Closing it early leads back to the card.
     private func watchVideo(for reward: VideoReward) {
         isShowingAd = true
-        services.video.show(from: presenter) { [weak self] isEarned in
+        services.ads.showVideo(from: presenter) { [weak self] isEarned in
             guard let self else { return }
             isShowingAd = false
             guard isEarned else { return redrawCard() }
-            services.ads.pacing.adShown(at: Date())
             grant(reward)
         }
     }
@@ -279,6 +378,8 @@ final class GameScene: SKScene {
             videoSkillsLeft -= 1
             resumeRun()
             cast(skill)
+        case .dailyGift:
+            collectGift(config.gems.dailyGift * config.gems.dailyGiftVideoMultiplier)
         }
     }
 
@@ -292,6 +393,7 @@ final class GameScene: SKScene {
     private func openShop() {
         if phase == .playing { pauseRun() }
         shopNotice = nil
+        shelf = .gems
         services.store.loadProducts()
         presentShop(animated: true)
     }
@@ -305,7 +407,11 @@ final class GameScene: SKScene {
     /// Shows the current card again, for example with a new number of gems.
     private func redrawCard() {
         if phase == .over {
-            showGameOver(isNewBest: false)
+            showGameOver()
+        } else if phase == .paused, isShowingGift {
+            offerGift()
+        } else if phase == .paused, isInSettings {
+            openSettings()
         } else if phase == .paused, isLastStand {
             offerLastStand()
         } else if phase == .paused, let skill = explainedSkill {
@@ -326,7 +432,10 @@ final class GameScene: SKScene {
     private func presentShop(animated: Bool) {
         joystick.cancel()
         shop?.removeFromParent()
-        let card = OverlayNode.shop(size: size, store: services.store, gems: services.profile.gems, notice: shopNotice, busyProduct: busyProduct)
+        let store = services.store
+        let content = ShopContent(shelf: shelf, status: store.status, offers: store.offers, unlocks: store.unlockOffers, gems: services.profile.gems,
+                                  worn: services.profile.wardrobe, notice: shopNotice, busyProduct: busyProduct, isRestoring: isRestoring, isPretend: store.isPretend)
+        let card = OverlayNode.shop(size: size, content: content)
         card.zPosition = 1200
         cameraNode.addChild(card)
         if animated { card.update(0) } else { card.finishEntrance() }
@@ -334,7 +443,7 @@ final class GameScene: SKScene {
     }
 
     private func buy(_ productID: String) {
-        guard busyProduct == nil, let windowScene = view?.window?.windowScene else { return }
+        guard busyProduct == nil, !isRestoring, let windowScene = view?.window?.windowScene else { return }
         busyProduct = productID
         shopNotice = nil
         redrawShop()
@@ -343,14 +452,47 @@ final class GameScene: SKScene {
             busyProduct = nil
             switch outcome {
             case .purchased:
-                shopNotice = L10n.shopThanks
+                let isPack = services.store.offers.contains { $0.pack.productID == productID }
+                shopNotice = isPack ? L10n.shopThanks : L10n.shopUnlocked
                 haptics.play(.success)
+                dressUp()
             case .pending: shopNotice = L10n.shopPending
             case .failed: shopNotice = L10n.shopFailed
             case .cancelled: break
             }
             redrawShop()
         }
+    }
+
+    private func restorePurchases() {
+        guard busyProduct == nil, !isRestoring else { return }
+        isRestoring = true
+        shopNotice = nil
+        redrawShop()
+        Task {
+            let outcome = await services.store.restore()
+            isRestoring = false
+            switch outcome {
+            case .restored:
+                shopNotice = L10n.shopRestored
+                haptics.play(.success)
+                dressUp()
+            case .nothingFound: shopNotice = L10n.shopNothingToRestore
+            case .failed: shopNotice = L10n.shopRestoreFailed
+            case .cancelled: break
+            }
+            redrawShop()
+        }
+    }
+
+    /// Puts the skins on that the player wears now.
+    private func dressUp() { world?.wear(currentWardrobe) }
+
+    private var currentWardrobe: Wardrobe {
+        #if DEBUG
+        if demo?.wearsSkins == true { return Wardrobe(farmer: true, castle: true) }
+        #endif
+        return services.profile.wardrobe
     }
 
     private func perform(_ action: CardAction) {
@@ -373,13 +515,33 @@ final class GameScene: SKScene {
             buyBoost(kind)
         case .watchVideo(let reward): watchVideo(for: reward)
         case .declineLastStand:
+            // Straight back into the fight, without an ad.
             isLastStand = false
-            showAdIfDue { $0.resumeRun() }
+            resumeRun()
         case .toggleSound:
             services.profile.isMuted.toggle()
             services.sound.isMuted = services.profile.isMuted
             redrawCard()
         case .buy(let productID): buy(productID)
+        case .showShelf(let new):
+            shelf = new
+            shopNotice = nil
+            redrawShop()
+        case .restorePurchases: restorePurchases()
+        case .toggleWearing(let skin):
+            services.profile.toggleWearing(skin)
+            dressUp()
+            redrawShop()
+        case .openSettings: openSettings()
+        case .closeSettings:
+            isInSettings = false
+            redrawCard()
+        case .toggleReminders: toggleReminders()
+        case .openPrivacyPolicy:
+            if let presenter { PrivacyPolicy.open(services.privacyPolicyURL, from: presenter) }
+        case .collectGift: collectGift(config.gems.dailyGift)
+        case .acceptReminders: answerReminderQuestion(true)
+        case .declineReminders: answerReminderQuestion(false)
         }
     }
 
@@ -393,6 +555,8 @@ final class GameScene: SKScene {
         overlayAge += dt
         overlay?.update(CGFloat(dt))
         shop?.update(CGFloat(dt))
+        // The first video often finishes loading while the gift is already on the screen.
+        if isShowingGift, !giftHasVideo, !isShowingAd, services.ads.isVideoReady { redrawCard() }
         light?.show(tier: simulation.skinTier)
         services.sound.setRain(phase == .playing ? simulation.rain : 0)
         #if DEBUG
@@ -460,6 +624,7 @@ final class GameScene: SKScene {
             x: cameraFocus.x + (shake > 0 ? CGFloat.random(in: -shake...shake) : 0),
             y: cameraFocus.y + (shake > 0 ? CGFloat.random(in: -shake...shake) : 0)
         )
+        world.updateParallax(dt, camera: cameraFocus)
     }
 
     // MARK: Juice

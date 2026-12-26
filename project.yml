@@ -27,9 +27,21 @@ targets:
       - Resources
     dependencies:
       - package: GoogleMobileAds
+    preBuildScripts:
+      - name: Warn about placeholders
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(SRCROOT)/Config/release-check.sh
+          - $(SRCROOT)/Config/Info.plist
+          - $(SRCROOT)/Resources/PrivacyPolicy.html
+        script: |
+          if [ "$CONFIGURATION" = "Release" ]; then
+            sh "$SRCROOT/Config/release-check.sh"
+          fi
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.harvestkeep
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
         MARKETING_VERSION: "1.1"
         CURRENT_PROJECT_VERSION: "2"

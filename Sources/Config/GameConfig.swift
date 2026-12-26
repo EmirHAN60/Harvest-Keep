@@ -278,16 +278,16 @@ struct WeatherConfig {
 
 /// The whole difficulty of a run. Enemies step up once per wave, so there is never a sudden jump.
 struct DifficultyConfig {
-    /// A multiplier that grows with the waves: `base + slope * (wave - 1) ^ curve`, but never above `cap`.
+    /// A multiplier that grows with the waves, without an end: `base + slope * (wave - 1) ^ curve`.
+    /// Soldiers never stop growing either, so a limit here would make very long runs too easy.
     struct Ramp {
         /// The multiplier in wave 1.
         var base = 1.0
         var slope: Double
         /// 1 grows evenly. Higher values start gently and get steeper.
         var curve = 1.0
-        var cap: Double
 
-        func value(wave: Int) -> Double { min(cap, base + slope * pow(Double(max(wave - 1, 0)), curve)) }
+        func value(wave: Int) -> Double { base + slope * pow(Double(max(wave - 1, 0)), curve) }
     }
 
     /// How many enemies arrive. The pause between two of them shrinks until `fullWave`.
@@ -307,8 +307,8 @@ struct DifficultyConfig {
     }
 
     var spawn = SpawnRamp()
-    var health = Ramp(slope: 0.13, curve: 1.18, cap: 20)
-    var damage = Ramp(slope: 0.06, cap: 5)
+    var health = Ramp(slope: 0.13, curve: 1.18)
+    var damage = Ramp(slope: 0.06)
     var boss = BossMultipliers()
 
     var firstSpawnDelay = 4.0
@@ -381,8 +381,18 @@ struct LastStandConfig {
 struct GemConfig {
     /// Given once, so everyone can try a skill or a boost for free. Playing never gives gems.
     var welcomeGift = 150
+    /// Free gems for opening the game, once per calendar day. About 6% of the smallest pack in the shop.
+    /// The daily reminder names this number too.
+    var dailyGift = 5
+    /// What today's gift is multiplied by after watching a video.
+    var dailyGiftVideoMultiplier = 2
     /// How many skills per run can be used by watching a video instead of paying gems.
     var videoSkillsPerRun = 2
+}
+
+struct ReminderConfig {
+    /// The first finished run that got this far is followed by the question about reminders.
+    var firstWaveToAsk = 5
 }
 
 struct FeelConfig {
@@ -417,6 +427,7 @@ struct GameConfig {
     var skins = SkinConfig()
     var lastStand = LastStandConfig()
     var gems = GemConfig()
+    var reminders = ReminderConfig()
     var feel = FeelConfig()
 
     /// Back corner of the area the hero can walk in. The front corner follows the field size.

@@ -8,6 +8,8 @@ import Foundation
 /// - `-demoVillage 3`: start with a grown village. `-demoRain`: start in the rain. `-demoAttack`: attack stance.
 /// - `-demoControl`: play as a soldier.
 /// - `-demoLastStand`, `-demoShop`, `-demoSkill frost`: stop on that card.
+/// - `-demoGift`, `-demoSettings`: stop on the daily gift or the settings. `-demoExtras`: the second half of the shop.
+/// - `-demoSkins`: wear both skins from the shop.
 /// - `-demoVideo`: tap "Or watch video" in the last stand.
 /// - `-demoAds`: replay after every loss and allow an ad each time.
 struct DemoPilot {
@@ -24,6 +26,10 @@ struct DemoPilot {
     private let watchesVideo: Bool
     private let replays: Bool
     let opensShop: Bool
+    let opensExtras: Bool
+    let opensSettings: Bool
+    let showsGift: Bool
+    let wearsSkins: Bool
     let explainedSkill: SkillKind?
     private var isDelivering = false
     private var nextUnit = 0
@@ -45,7 +51,11 @@ struct DemoPilot {
         staysOnLastStand = arguments.contains("-demoLastStand")
         watchesVideo = arguments.contains("-demoVideo")
         replays = arguments.contains("-demoAds")
-        opensShop = arguments.contains("-demoShop")
+        opensExtras = arguments.contains("-demoExtras")
+        opensShop = opensExtras || arguments.contains("-demoShop")
+        opensSettings = arguments.contains("-demoSettings")
+        showsGift = arguments.contains("-demoGift")
+        wearsSkins = arguments.contains("-demoSkins")
         explainedSkill = value(after: "-demoSkill").flatMap(SkillKind.init(rawValue:))
     }
 

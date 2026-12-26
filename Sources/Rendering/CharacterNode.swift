@@ -90,6 +90,19 @@ final class CharacterNode: SKNode {
         fatalError("Characters are created in code")
     }
 
+    /// Makes a used body as good as new, so somebody else with the same look can have it.
+    func reset() {
+        alpha = 1
+        setScale(1)
+        walkPhase = 0
+        swingRemaining = 0
+        flashRemaining = 0
+        popRemaining = 0
+        facing = 1
+        statusTint = nil
+        setHealth(1)
+    }
+
     func swing() { swingRemaining = Self.swingSeconds }
     func flash() { flashRemaining = 0.1 }
     func pop() { popRemaining = Self.popSeconds }

@@ -15,8 +15,8 @@
 		<key>InterstitialAdUnitID</key>
 		<string>ca-app-pub-3940256099942544/4411468910</string>
 
-		<!-- AdMob rewarded unit ID, for "Or watch video" in the last stand. This one is Google's public iOS test unit.
-		     An empty string removes that offer. -->
+		<!-- AdMob rewarded unit ID, for every video a player can choose to watch. This one is Google's public iOS test unit.
+		     An empty string removes those offers. -->
 		<key>RewardedAdUnitID</key>
 		<string>ca-app-pub-3940256099942544/1712485313</string>
 
@@ -55,6 +55,50 @@
 				<integer>3600</integer>
 			</dict>
 		</array>
+
+		<!-- Bought once and kept, in shop order. Create them as Non-Consumable in App Store Connect.
+		     Grants can be: removeAds, farmerSkin, castleSkin. -->
+		<key>Unlocks</key>
+		<array>
+			<dict>
+				<key>ProductID</key>
+				<string>com.example.harvestkeep.removeads</string>
+				<key>Grants</key>
+				<array>
+					<string>removeAds</string>
+				</array>
+			</dict>
+			<dict>
+				<key>ProductID</key>
+				<string>com.example.harvestkeep.skin.farmer</string>
+				<key>Grants</key>
+				<array>
+					<string>farmerSkin</string>
+				</array>
+			</dict>
+			<dict>
+				<key>ProductID</key>
+				<string>com.example.harvestkeep.skin.castle</string>
+				<key>Grants</key>
+				<array>
+					<string>castleSkin</string>
+				</array>
+			</dict>
+			<dict>
+				<key>ProductID</key>
+				<string>com.example.harvestkeep.skin.bundle</string>
+				<key>Grants</key>
+				<array>
+					<string>farmerSkin</string>
+					<string>castleSkin</string>
+				</array>
+			</dict>
+		</array>
+
+		<!-- The public address of your privacy policy, starting with https://.
+		     While this is empty, the game shows Resources/PrivacyPolicy.html. -->
+		<key>PrivacyPolicyURL</key>
+		<string></string>
 	</dict>
 
 	<!-- ========== Nothing to change below. ========== -->

@@ -18,13 +18,14 @@ struct AdPacing {
 
     mutating func runFinished() { runsSinceAd += 1 }
 
+    /// Rewarded videos count too.
     mutating func adShown(at date: Date) {
         runsSinceAd = 0
         lastAd = date
     }
 
-    func isAdDue(at date: Date) -> Bool {
-        guard runsSinceAd >= config.runsBetweenAds else { return false }
+    func isAdDue(at date: Date, hasRemovedAds: Bool = false) -> Bool {
+        guard !hasRemovedAds, runsSinceAd >= config.runsBetweenAds else { return false }
         guard let lastAd else { return true }
         return date.timeIntervalSince(lastAd) >= config.secondsBetweenAds
     }

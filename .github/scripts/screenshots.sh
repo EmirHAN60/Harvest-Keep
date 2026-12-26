@@ -80,6 +80,11 @@ start -demo -demoCastle 2; sleep 10; shot 08-castle-2
 
 start -demo -demoShop; sleep 8; shot 10-shop
 start -demo -demoSkill frost; sleep 12; shot 11-skill
+start -demo -demoExtras; sleep 8; shot 24-shop-extras
+start -demo -demoGift; sleep 12; shot 25-daily-gift
+start -demo -demoSettings; sleep 8; shot 26-settings
+start -demo -demoWave 14 -demoCastle 5 -demoVillage 2 -demoSkins; sleep 14; shot 27-skins
+check_running "shop, gift and skins"
 start -demoLoss -demoLastStand; sleep 40; shot 12-last-stand
 start -demoLoss; sleep 50; shot 13-game-over
 start -demo -demoWave 11 -demoCastle 4 -AppleLanguages "(tr)" -AppleLocale tr_TR; sleep 14; shot 14-turkish

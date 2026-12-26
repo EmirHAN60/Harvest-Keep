@@ -1,6 +1,6 @@
 import Foundation
 
-/// The long-lived objects behind a play session: saved profile, sound, gem shop and ads.
+/// The long-lived objects behind a play session: saved profile, sound, shop, ads and reminders.
 /// All of them keep working, or step aside quietly, without a connection.
 @MainActor
 final class GameServices {
@@ -8,26 +8,26 @@ final class GameServices {
     let store: GemStore
     let sound: SoundPlayer
     let consent = AdConsent()
-    let ads: InterstitialAds
-    let video: RewardedVideo
-    private let hasAds: Bool
+    let ads: AdService
+    let reminders: Reminders
+    let privacyPolicyURL: URL?
 
-    init(monetization: MonetizationConfig = .current) {
+    init(monetization: MonetizationConfig = .current, gems: GemConfig = GameConfig.standard.gems) {
         profile = PlayerProfile()
         sound = SoundPlayer(isMuted: profile.isMuted)
-        store = GemStore(packs: monetization.gemPacks, profile: profile)
-        ads = InterstitialAds(unitID: monetization.interstitialUnitID)
-        video = RewardedVideo(unitID: monetization.rewardedUnitID)
-        hasAds = !monetization.interstitialUnitID.isEmpty || !monetization.rewardedUnitID.isEmpty
+        store = GemStore(packs: monetization.gemPacks, unlocks: monetization.unlocks, profile: profile)
+        var providers: [AdProvider] = [AdMobProvider(monetization: monetization, consent: consent)]
+        #if DEBUG
+        providers.append(MockAds())
+        #endif
+        ads = AdService(providers: providers, profile: profile)
+        reminders = Reminders(profile: profile, giftGems: gems.dailyGift)
+        privacyPolicyURL = monetization.privacyPolicyURL
     }
 
     func start() {
         store.start()
         sound.start()
-        guard hasAds else { return }
-        consent.start { [ads, video] in
-            ads.start()
-            video.start()
-        }
+        ads.start()
     }
 }

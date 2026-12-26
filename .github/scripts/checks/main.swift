@@ -171,10 +171,13 @@ check(lost.isOver && !lost.canContinue, "only once per run")
 // The curve climbs in small steps.
 let ramp = DifficultyCurve(config: .init())
 let soldierLike = FighterStats(maxHP: 100, damage: 10, attackInterval: 1, range: 1, moveSpeed: 1, radius: 0.3)
-check((1..<60).allSatisfy { wave in
+check((1..<200).allSatisfy { wave in
     let now = ramp.scaled(soldierLike, wave: wave), next = ramp.scaled(soldierLike, wave: wave + 1)
     return next.maxHP >= now.maxHP && next.maxHP / now.maxHP < 1.16 && next.damage >= now.damage && next.damage / now.damage < 1.1
 }, "enemies never jump by more than a small step from wave to wave")
+
+check(ramp.scaled(soldierLike, wave: 120).maxHP > ramp.scaled(soldierLike, wave: 90).maxHP
+    && ramp.scaled(soldierLike, wave: 120).damage > ramp.scaled(soldierLike, wave: 90).damage, "enemies keep growing in very long runs")
 
 // Raiders of the castle.
 var raided = sturdy
@@ -232,7 +235,46 @@ wallet.refund(transaction: 7)
 wallet.refund(transaction: 7)
 check(wallet.gems == 0, "a refund never goes below zero and counts once")
 defaults.set(Data(#"{"gems":42}"#.utf8), forKey: "playerProfile")
-check(PlayerProfile(defaults: defaults).gems == 42, "older saves keep their gems")
+let older = PlayerProfile(defaults: defaults)
+check(older.gems == 42 && older.isGiftReady() && older.wardrobe == Wardrobe() && !older.wasAskedAboutReminders, "older saves keep their gems")
+
+// Daily gift.
+let london = TimeZone(identifier: "Europe/London")!
+func moment(_ month: Int, _ day: Int, _ hour: Int) -> Date {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = london
+    return calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
+}
+check(DailyGift.day(of: moment(3, 29, 23), timeZone: london) == DailyGift.day(of: moment(3, 28, 1), timeZone: london) + 1
+    && DailyGift.day(of: moment(3, 29, 0), timeZone: london) == DailyGift.day(of: moment(3, 29, 23), timeZone: london), "summer time keeps the days in order")
+let someday = Date(timeIntervalSince1970: 1_800_000_000)
+let gift = GemConfig().dailyGift
+check(gift == 5 && older.claimGift(gift, at: someday) && !older.claimGift(gift, at: someday) && older.gems == 47, "the daily gift is given once a day")
+check(!older.isGiftReady(at: someday.addingTimeInterval(-86_400)), "turning the clock back brings no second gift")
+check(PlayerProfile(defaults: defaults).claimGift(gift, at: someday.addingTimeInterval(86_400)), "the next day brings a new gift")
+
+// Unlocks and skins.
+let shopper = PlayerProfile(defaults: defaults)
+shopper.toggleWearing(.farmerSkin)
+check(!shopper.wears(.farmerSkin), "a skin must be owned to be worn")
+shopper.unlock([.removeAds, .farmerSkin])
+check(shopper.owns(.removeAds) && shopper.wardrobe == Wardrobe(farmer: true), "a bought skin is worn right away")
+shopper.toggleWearing(.farmerSkin)
+shopper.unlock([.farmerSkin])
+check(!PlayerProfile(defaults: defaults).wears(.farmerSkin) && PlayerProfile(defaults: defaults).owns(.farmerSkin), "restoring doesn't put a skin back on")
+shopper.revoke([.farmerSkin])
+check(!shopper.owns(.farmerSkin) && shopper.owns(.removeAds), "a refund takes only what was refunded")
+
+// Reminders.
+var clock = Calendar(identifier: .gregorian)
+clock.timeZone = london
+let noon = moment(6, 10, 12)
+let claimed = ReminderPlan.entries(from: noon, isGiftClaimed: true, calendar: clock)
+let waiting = ReminderPlan.entries(from: noon, isGiftClaimed: false, calendar: clock)
+check(claimed.count == 6 && claimed.allSatisfy { $0.date.timeIntervalSince(noon) > 86_400 }, "no reminder on a day whose gift was collected")
+check(waiting.count == 7 && waiting[0].date == moment(6, 10, 18), "a waiting gift is mentioned the same evening")
+check(Set(waiting.map(\.date)).count == waiting.count, "never two reminders on one day")
+check(ReminderPlan.entries(from: moment(6, 10, 18), isGiftClaimed: false, calendar: clock).count == 6, "no reminder right after playing")
 defaults.removePersistentDomain(forName: suite)
 
 // Ad pacing.
@@ -242,6 +284,7 @@ pacing.runFinished()
 check(!pacing.isAdDue(at: now), "no ad after the first run")
 pacing.runFinished()
 check(pacing.isAdDue(at: now), "ad after the second run")
+check(!pacing.isAdDue(at: now, hasRemovedAds: true), "never an ad after Remove Ads")
 pacing.adShown(at: now)
 pacing.runFinished()
 pacing.runFinished()

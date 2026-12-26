@@ -66,6 +66,18 @@
 		8F6D3BFAE8CB0FEACD002C9A36E61EA9 /* SoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB9830F46524FA5E36BD02564DE91BED /* SoundPlayer.swift */; };
 		978C69049FE26867722778A1EDA08535 /* AdConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0933D2CA3B6EF49369EC8465D61BB271 /* AdConsent.swift */; };
 		F4DA61C6D440127EB8CE22ECCF138593 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = A6EE1889377EC262CFCEF2B638B2FCCC /* GoogleMobileAds */; };
+		BF0579EDF7E832929B98FAEBD4D9BC6A /* DailyGift.swift in Sources */ = {isa = PBXBuildFile; fileRef = D17CDCC6B43E8565C91D5DF89FD2D22D /* DailyGift.swift */; };
+		EC685ACC78CF17D910B9D72882929EF8 /* Perk.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E48CF5A0A4FE9A11D29962D2A7B198 /* Perk.swift */; };
+		CBF401602DF6AD19129E13D61B5AC0EA /* AdService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10689F89EAED6F600BF73F30C7104FFA /* AdService.swift */; };
+		D6412D9FD1E278AFC2E793487735A764 /* MockAds.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED899F9CADA2CBE831575D940CC0E00C /* MockAds.swift */; };
+		0EC65EB7DA91AF2D358EE5DAB96A76E3 /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48913349D5E0EE4155D6F6F7287D8E86 /* Reminders.swift */; };
+		0F090C291339B0CEFF13F2D68D9C9915 /* NodePool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5358839482BF488E649DB815993A581F /* NodePool.swift */; };
+		C51EFA007A4CA08D87E22628BA27CDB1 /* ParallaxNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73E2252DD23D2D132EDDB808374E464 /* ParallaxNode.swift */; };
+		C24887C1FDD0EA80EF364E1AB7197583 /* OverlayNode+Shop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FE186FF080A6F24B7CB891532709410 /* OverlayNode+Shop.swift */; };
+		6209C4DA717F588B3A112843BB84771E /* PrivacyPolicyScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA6972C637DEA9FEE4480BACCFD02FD /* PrivacyPolicyScreen.swift */; };
+		92BD27EEFD8E8B17905318D619DDEC46 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 60FA72A05281DB7609019B189F8726C7 /* Assets.xcassets */; };
+		E767FB5BE33F24E689A35D0E18C67143 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C8BD9C642C7E452D304532F15A72D4B /* PrivacyInfo.xcprivacy */; };
+		19A86E187323B36643A887B51387D454 /* PrivacyPolicy.html in Resources */ = {isa = PBXBuildFile; fileRef = 5597CD7A0B0AAF32D9D4BD7EC4FC9B55 /* PrivacyPolicy.html */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -130,6 +142,19 @@
 		0933D2CA3B6EF49369EC8465D61BB271 /* AdConsent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdConsent.swift; sourceTree = "<group>"; };
 		161E98AF8EBE92CAF91B2FFA4A62241E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2277CA45C529494F2D6DC9951C89911B /* HarvestKeep.storekit */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = HarvestKeep.storekit; sourceTree = "<group>"; };
+		D17CDCC6B43E8565C91D5DF89FD2D22D /* DailyGift.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DailyGift.swift; sourceTree = "<group>"; };
+		B7E48CF5A0A4FE9A11D29962D2A7B198 /* Perk.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Perk.swift; sourceTree = "<group>"; };
+		10689F89EAED6F600BF73F30C7104FFA /* AdService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdService.swift; sourceTree = "<group>"; };
+		ED899F9CADA2CBE831575D940CC0E00C /* MockAds.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MockAds.swift; sourceTree = "<group>"; };
+		48913349D5E0EE4155D6F6F7287D8E86 /* Reminders.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
+		5358839482BF488E649DB815993A581F /* NodePool.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NodePool.swift; sourceTree = "<group>"; };
+		B73E2252DD23D2D132EDDB808374E464 /* ParallaxNode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ParallaxNode.swift; sourceTree = "<group>"; };
+		7FE186FF080A6F24B7CB891532709410 /* OverlayNode+Shop.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "OverlayNode+Shop.swift"; sourceTree = "<group>"; };
+		DAA6972C637DEA9FEE4480BACCFD02FD /* PrivacyPolicyScreen.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PrivacyPolicyScreen.swift; sourceTree = "<group>"; };
+		60FA72A05281DB7609019B189F8726C7 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5C8BD9C642C7E452D304532F15A72D4B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		5597CD7A0B0AAF32D9D4BD7EC4FC9B55 /* PrivacyPolicy.html */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.html; path = PrivacyPolicy.html; sourceTree = "<group>"; };
+		CBFD55533F366FEB55D4E860A9D339B6 /* release-check.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = "release-check.sh"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -158,6 +183,8 @@
 		0F7673BFE39A20B04C5523519C85F017 /* UI */ = {
 			isa = PBXGroup;
 			children = (
+				DAA6972C637DEA9FEE4480BACCFD02FD /* PrivacyPolicyScreen.swift */,
+				7FE186FF080A6F24B7CB891532709410 /* OverlayNode+Shop.swift */,
 				1617FE2EA10C6B9EEB8514F8483483CD /* ActionButton.swift */,
 				7D41B2D2047980216EF63421177A52E3 /* HUDNode.swift */,
 				E9A3EB2494786162D09B8D27B6D43C50 /* IconFactory.swift */,
@@ -193,6 +220,8 @@
 		32ED0487B0EA51763D3F33FFFFA99C54 /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				B7E48CF5A0A4FE9A11D29962D2A7B198 /* Perk.swift */,
+				D17CDCC6B43E8565C91D5DF89FD2D22D /* DailyGift.swift */,
 				C9BF8FD4F9212A3E1483AB4E2CE12B4F /* DifficultyCurve.swift */,
 				F1C2BFC8504D3C8B7419B9BF5E82C829 /* GameSimulation+Combat.swift */,
 				F63EE0695A2F9189D9034293B48F1CC8 /* GameSimulation+Control.swift */,
@@ -243,6 +272,9 @@
 		CC100A582730323A77A2608CA95F01D2 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				5597CD7A0B0AAF32D9D4BD7EC4FC9B55 /* PrivacyPolicy.html */,
+				5C8BD9C642C7E452D304532F15A72D4B /* PrivacyInfo.xcprivacy */,
+				60FA72A05281DB7609019B189F8726C7 /* Assets.xcassets */,
 				172708F7A19FAF37C34FE67B7F1AD061 /* Localizable.xcstrings */,
 			);
 			name = Resources;
@@ -268,6 +300,8 @@
 		E234D1AE3214BE04FBE4489297510F3E /* Rendering */ = {
 			isa = PBXGroup;
 			children = (
+				B73E2252DD23D2D132EDDB808374E464 /* ParallaxNode.swift */,
+				5358839482BF488E649DB815993A581F /* NodePool.swift */,
 				7294E39328BBCB95DBA7F1B7100FC512 /* CharacterLook.swift */,
 				91A5EA1E5EE0618C6280F51B87C56F59 /* CharacterNode.swift */,
 				D19D79DC9415DE1AAE687562B2E6EC42 /* EffectsLayer.swift */,
@@ -296,6 +330,9 @@
 		738027973554518364B91B6E2A26DC82 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				48913349D5E0EE4155D6F6F7287D8E86 /* Reminders.swift */,
+				ED899F9CADA2CBE831575D940CC0E00C /* MockAds.swift */,
+				10689F89EAED6F600BF73F30C7104FFA /* AdService.swift */,
 				4DE51E84C0BF5A0102BFFCAC31F8A6BB /* GameServices.swift */,
 				CF6A6E7A776C0CF76873149ACB8483EA /* GemStore.swift */,
 				0B3F1F8DA606AF5412F31B2F21BD00BD /* InterstitialAds.swift */,
@@ -312,6 +349,7 @@
 			isa = PBXGroup;
 			children = (
 				161E98AF8EBE92CAF91B2FFA4A62241E /* Info.plist */,
+				CBFD55533F366FEB55D4E860A9D339B6 /* release-check.sh */,
 				2277CA45C529494F2D6DC9951C89911B /* HarvestKeep.storekit */,
 			);
 			name = Config;
@@ -325,6 +363,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 54FD17E5AED7942B270F760903777959 /* Build configuration list for PBXNativeTarget "HarvestKeep" */;
 			buildPhases = (
+				2B92207497CCEE326DF7E85C6463B370 /* Warn about placeholders */,
 				103AB1960CF4CA8AA2DE89C05E4F5138 /* Sources */,
 				42D6D5494C4F994B8EAF1D1EEE19D8D1 /* Frameworks */,
 				97A4954E851C5BB2E4CCAD241E711521 /* Resources */,
@@ -385,17 +424,54 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				19A86E187323B36643A887B51387D454 /* PrivacyPolicy.html in Resources */,
+				E767FB5BE33F24E689A35D0E18C67143 /* PrivacyInfo.xcprivacy in Resources */,
+				92BD27EEFD8E8B17905318D619DDEC46 /* Assets.xcassets in Resources */,
 				84F6346CAF555F8CC6BC733597DE5646 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		2B92207497CCEE326DF7E85C6463B370 /* Warn about placeholders */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Config/release-check.sh",
+				"$(SRCROOT)/Config/Info.plist",
+				"$(SRCROOT)/Resources/PrivacyPolicy.html",
+			);
+			name = "Warn about placeholders";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"$CONFIGURATION\" = \"Release\" ]; then\n  sh \"$SRCROOT/Config/release-check.sh\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		103AB1960CF4CA8AA2DE89C05E4F5138 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6209C4DA717F588B3A112843BB84771E /* PrivacyPolicyScreen.swift in Sources */,
+				C24887C1FDD0EA80EF364E1AB7197583 /* OverlayNode+Shop.swift in Sources */,
+				C51EFA007A4CA08D87E22628BA27CDB1 /* ParallaxNode.swift in Sources */,
+				0F090C291339B0CEFF13F2D68D9C9915 /* NodePool.swift in Sources */,
+				0EC65EB7DA91AF2D358EE5DAB96A76E3 /* Reminders.swift in Sources */,
+				D6412D9FD1E278AFC2E793487735A764 /* MockAds.swift in Sources */,
+				CBF401602DF6AD19129E13D61B5AC0EA /* AdService.swift in Sources */,
+				EC685ACC78CF17D910B9D72882929EF8 /* Perk.swift in Sources */,
+				BF0579EDF7E832929B98FAEBD4D9BC6A /* DailyGift.swift in Sources */,
 				7EF36D9708712F83109E1F27417BEFEE /* GameScene.swift in Sources */,
 				2E2A77268244B44B258F50F43B04D602 /* GameView.swift in Sources */,
 				D3A0C1E27B5F4A6890E1F2A3B4C5D601 /* DemoPilot.swift in Sources */,
@@ -519,6 +595,7 @@
 		3DAFB0C9FC37B8B7E9B4E09113EAE8A8 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -552,6 +629,7 @@
 		4DF0C83EC87B5B2339E6746F914E41F2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;

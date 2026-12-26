@@ -35,6 +35,10 @@ enum Theme {
     static let castleWalls: [UIColor] = [0x8A6442, 0xA3A5A4, 0xB2B1AA, 0xBCB8AE, 0xCFC5B0, 0xDDD3BC].map { UIColor(hex: $0) }
     static let castleRoofs: [UIColor] = [0xA98245, 0x4A6590, 0x3F5B9A, 0x97413A, 0x5E4691, 0xC4933A].map { UIColor(hex: $0) }
     static let flags: [UIColor] = [0xFFFFFF, 0x7EE081, 0x5CC8FF, 0xFF9F43, 0xB98CFF, 0xFFD23F].map { UIColor(hex: $0) }
+    // The same for the frost skin from the shop
+    static let frostWalls: [UIColor] = [0x7F95A8, 0x93A9BC, 0xA5BACB, 0xB6CAD9, 0xC9DBE7, 0xDCEAF3].map { UIColor(hex: $0) }
+    static let frostRoofs: [UIColor] = [0x5E8C96, 0x2F7F93, 0x2B738F, 0x2A6587, 0x32558A, 0x3B4A94].map { UIColor(hex: $0) }
+    static let snow = UIColor(hex: 0xF4FAFF)
     static let windowDark = UIColor(hex: 0x3A3F55)
     static let windowLit = UIColor(hex: 0xFFE28A)
 

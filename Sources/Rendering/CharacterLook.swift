@@ -2,7 +2,7 @@ import SpriteKit
 
 /// Describes how a character is drawn. Add a case or change colors to reskin the cast.
 struct CharacterLook {
-    enum Headgear: String { case strawHat, helmet, hood, plume, goggles, veil, horns, spikes, crown }
+    enum Headgear: String { case strawHat, festiveHat, helmet, hood, plume, goggles, veil, horns, spikes, crown }
     enum Weapon: String { case sickle, spear, bow, sword, flask, staff, axe, torch, club, maul }
 
     let name: String
@@ -24,8 +24,13 @@ struct CharacterLook {
         self.tier = tier
     }
 
-    static func hero(tier: Int) -> CharacterLook {
-        CharacterLook(name: "hero", body: 0x2F7D74, skin: Theme.skin, headgear: .strawHat, weapon: .sickle, scale: 1.12,
+    /// `isFestive` is the skin from the shop. It only changes the look.
+    static func hero(tier: Int, isFestive: Bool = false) -> CharacterLook {
+        if isFestive {
+            return CharacterLook(name: "hero.festive", body: 0x7B2F6E, skin: Theme.skin, headgear: .festiveHat, weapon: .sickle, scale: 1.12,
+                                 tier: SkinTier(index: tier, side: .ally))
+        }
+        return CharacterLook(name: "hero", body: 0x2F7D74, skin: Theme.skin, headgear: .strawHat, weapon: .sickle, scale: 1.12,
                       tier: SkinTier(index: tier, side: .ally))
     }
 
@@ -159,6 +164,13 @@ extension CharacterLook {
                 Shape.bar(-20, 21, 14, 2.5, 1, tier.metal),
                 Shape.oval(8, 8, Theme.potion, -13, 30)
             ]
+        case .festiveHat:
+            // A short cape with a golden hem.
+            return [
+                Shape.poly([(4, 26), (-8, 27), (-17, 6), (-9, 2), (3, 6)], Theme.leaf),
+                Shape.stroke([(-17, 6), (-9, 2), (3, 6)], Theme.coin, 2),
+                Shape.stroke([(-7, 24), (-12, 7)], Theme.leaf.shaded(0.7), 1.2)
+            ]
         case .crown:
             // Spiked shoulders.
             return [-1, 1].map { (side: CGFloat) in
@@ -212,7 +224,7 @@ extension CharacterLook {
             return Shape.poly([(1, 36), (5, 40), (1, 46), (-3, 40)], tier.trim, stroke: .white, width: 0.8)
         }
         let crown = Shape.poly([(-8, 0), (-9, 8), (-4, 4), (0, 10), (4, 4), (9, 8), (8, 0)], tier.trim, stroke: tier.trim.shaded(0.7), width: 0.8)
-        crown.position.y = headgear == .strawHat ? 48 : 45
+        crown.position.y = headgear == .strawHat || headgear == .festiveHat ? 48 : 45
         return Shape.group([crown])
     }
 
@@ -328,6 +340,21 @@ extension CharacterLook {
                 Shape.bar(-9, 39.5, 18, 3.5, 1, Theme.bundleBand),
                 Shape.stroke([(-13, 39.5), (-5, 41)], Theme.cropTip, 1)
             ]
+        case .festiveHat:
+            // Green felt, a garland of flowers and a red feather.
+            var parts: [SKNode] = [
+                Shape.poly([(-9, 45), (-15, 60), (-20, 62), (-17, 50), (-12, 42)], Theme.danger),
+                Shape.stroke([(-10, 44), (-18, 60)], Theme.danger.shaded(0.7), 1),
+                Shape.oval(37, 10, Theme.leaf.shaded(0.75), 0, 38),
+                Shape.oval(34, 8, Theme.leaf, 0, 39),
+                Shape.bar(-9.5, 39, 19, 13, 6, Theme.leaf.shaded(1.1)),
+                Shape.bar(-9.5, 39.5, 19, 3.5, 1, Theme.coin)
+            ]
+            for (index, x) in [CGFloat(-7), -2, 3, 8].enumerated() {
+                parts.append(Shape.oval(5, 5, Theme.flowers[index % Theme.flowers.count], x, 41))
+                parts.append(Shape.oval(1.8, 1.8, Theme.coinDark, x, 41))
+            }
+            return parts
         case .helmet:
             return [
                 Shape.bar(-11, 36, 22, 12, 9, metal),

@@ -23,7 +23,7 @@ enum L10n {
     static var watchVideo: String { String(localized: "lastStand.video", defaultValue: "Or watch video") }
     static var watch: String { String(localized: "lastStand.watch", defaultValue: "Watch") }
     static var noThanks: String { String(localized: "lastStand.decline", defaultValue: "No thanks") }
-    static var continueRun: String { String(localized: "over.continue", defaultValue: "Continue") }
+    static var continueRun: String { String(localized: "over.continue", defaultValue: "Watch video to continue") }
     static var watchToSkip: String { String(localized: "skill.video", defaultValue: "Watch video to skip price") }
     static var soundOn: String { String(localized: "pause.soundOn", defaultValue: "Sound: on") }
     static var soundOff: String { String(localized: "pause.soundOff", defaultValue: "Sound: off") }
@@ -37,6 +37,52 @@ enum L10n {
     static var shopThanks: String { String(localized: "shop.thanks", defaultValue: "Thank you! Your gems are here.") }
     static var shopPending: String { String(localized: "shop.pending", defaultValue: "Waiting for approval.") }
     static var shopFailed: String { String(localized: "shop.failed", defaultValue: "The purchase didn't go through.") }
+
+    // Daily gift, reminders and settings
+    static var giftTitle: String { String(localized: "gift.title", defaultValue: "Daily gift") }
+    static var giftNote: String { String(localized: "gift.note", defaultValue: "Come back tomorrow for more.") }
+    static var giftCollect: String { String(localized: "gift.collect", defaultValue: "Collect") }
+    static var reminderAskTitle: String { String(localized: "reminder.ask.title", defaultValue: "Free gems every day") }
+    static var reminderAskYes: String { String(localized: "reminder.ask.yes", defaultValue: "Remind me") }
+    static var settings: String { String(localized: "settings.title", defaultValue: "Settings") }
+    static var remindersOn: String { String(localized: "settings.remindersOn", defaultValue: "Reminders: on") }
+    static var remindersOff: String { String(localized: "settings.remindersOff", defaultValue: "Reminders: off") }
+    static var privacyPolicy: String { String(localized: "settings.policy", defaultValue: "Privacy policy") }
+    static var restorePurchases: String { String(localized: "shop.restore", defaultValue: "Restore purchases") }
+    static var shopRestored: String { String(localized: "shop.restored", defaultValue: "Your purchases are back.") }
+    static var shopNothingToRestore: String { String(localized: "shop.nothingToRestore", defaultValue: "No purchases to restore.") }
+    static var shopRestoreFailed: String { String(localized: "shop.restoreFailed", defaultValue: "Restoring didn't work. Try again later.") }
+    static var shopUnlocked: String { String(localized: "shop.unlocked", defaultValue: "Thank you! It's yours.") }
+
+    // Shop
+    static var shopGems: String { String(localized: "shop.gems", defaultValue: "Gems") }
+    static var shopExtras: String { String(localized: "shop.extras", defaultValue: "Extras") }
+    static var shopExtrasNote: String { String(localized: "shop.extrasNote", defaultValue: "Buy once, keep forever. Skins only change the look.") }
+    static var removeAds: String { String(localized: "shop.removeAds", defaultValue: "Remove ads") }
+    static var removeAdsNote: String { String(localized: "shop.removeAds.note", defaultValue: "Reward videos stay optional") }
+    static var farmerSkin: String { String(localized: "shop.farmerSkin", defaultValue: "Festival farmer") }
+    static var castleSkin: String { String(localized: "shop.castleSkin", defaultValue: "Frost castle") }
+    static var skinBundle: String { String(localized: "shop.skinBundle", defaultValue: "Skin bundle") }
+    static var skinBundleNote: String { String(localized: "shop.skinBundle.note", defaultValue: "Farmer and castle") }
+    static var shopOwned: String { String(localized: "shop.owned", defaultValue: "Owned") }
+    static var shopWear: String { String(localized: "shop.wear", defaultValue: "Wear") }
+    static var shopTakeOff: String { String(localized: "shop.takeOff", defaultValue: "Take off") }
+
+    // Notifications
+    static var giftReminderTitle: String { String(localized: "notify.gift.title", defaultValue: "Your daily gift is ready") }
+    static var harvestReminderTitle: String { String(localized: "notify.harvest.title", defaultValue: "The wheat is ripe") }
+    static var harvestReminder: String { String(localized: "notify.harvest.body", defaultValue: "Your farmer is waiting at the field.") }
+    static var castleReminderTitle: String { String(localized: "notify.castle.title", defaultValue: "The castle is quiet") }
+    static var castleReminder: String { String(localized: "notify.castle.body", defaultValue: "How many waves can your army hold?") }
+    static func giftDouble(gems: Int) -> String {
+        String(localized: "gift.double", defaultValue: "Watch video: \(gems) gems")
+    }
+    static func reminderAsk(gems: Int) -> String {
+        String(localized: "reminder.ask.body", defaultValue: "Shall we remind you when your \(gems) free gems are ready?")
+    }
+    static func giftReminder(gems: Int) -> String {
+        String(localized: "notify.gift.body", defaultValue: "\(gems) free gems are waiting for you.")
+    }
 
     static func biggerField(carry: Int) -> String {
         String(localized: "hud.biggerField", defaultValue: "Bigger field! You carry \(carry)")
@@ -94,6 +140,18 @@ enum L10n {
         case .shield:
             return String(localized: "skill.shield.details", defaultValue: "The castle takes no damage for \(seconds) seconds.")
         }
+    }
+
+    static func name(of unlock: UnlockProduct) -> String {
+        if unlock.grants.isSuperset(of: [.farmerSkin, .castleSkin]) { return skinBundle }
+        if unlock.grants.contains(.removeAds) { return removeAds }
+        return unlock.grants.contains(.castleSkin) ? castleSkin : farmerSkin
+    }
+
+    /// A short line below the name, where the name alone isn't clear.
+    static func note(of unlock: UnlockProduct) -> String? {
+        if unlock.grants.isSuperset(of: [.farmerSkin, .castleSkin]) { return skinBundleNote }
+        return unlock.grants.contains(.removeAds) ? removeAdsNote : nil
     }
 
     static func name(of boost: LastStandBoost.Kind) -> String {

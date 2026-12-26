@@ -25,8 +25,8 @@ final class RewardedVideo: NSObject {
 
     /// `completion` always runs exactly once, after the video has closed. It gets true only when the
     /// player watched long enough to earn the reward.
-    func show(from presenter: UIViewController?, completion: @escaping (Bool) -> Void) {
-        guard let presenter, let ad = slot.ad else { return completion(false) }
+    func show(from presenter: UIViewController, completion: @escaping (Bool) -> Void) {
+        guard let ad = slot.ad else { return completion(false) }
         self.completion = completion
         isRewardEarned = false
         ad.fullScreenContentDelegate = self
