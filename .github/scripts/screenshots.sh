@@ -30,10 +30,20 @@ check_running() {
 }
 # Prints the reason and the crashed thread of the newest crash report.
 show_crash() {
-  sleep 10
-  local report
-  report=$(ls -t ~/Library/Logs/DiagnosticReports/HarvestKeep*.ips 2>/dev/null | head -1)
-  [ -n "$report" ] || { echo "No crash report found"; return 0; }
+  local report="" tries
+  # Slow Macs need a while to write the report. Without one, `ls` fails, which must not end the whole script.
+  for tries in 1 2 3 4 5 6; do
+    sleep 10
+    report=$(ls -t ~/Library/Logs/DiagnosticReports/HarvestKeep*.ips 2>/dev/null | head -1 || true)
+    [ -z "$report" ] || break
+  done
+  if [ -z "$report" ]; then
+    echo "No crash report found. What iOS said about the game:"
+    xcrun simctl spawn "$device" log show --last 5m --style compact \
+      --predicate '(process == "SpringBoard" OR process == "runningboardd" OR process == "launchd_sim") AND eventMessage CONTAINS "'"$bundle"'" AND (eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "kill")' \
+      | tail -25 | cut -c1-400 || true
+    return 0
+  fi
   python3 - "$report" <<'PY' || true
 import json, sys
 _, body = open(sys.argv[1]).read().split("\n", 1)
