@@ -10,7 +10,7 @@ final class StationNode: SKNode {
     private var time: CGFloat = 0
 
     init(config: StationConfig, baker: TextureBaker) {
-        machine = baker.sprite("machine", draw: SpriteFactory.machine)
+        machine = baker.sprite("machine", finish: .building, draw: SpriteFactory.machine)
         idleZone = StationNode.zone(config, color: .white)
         activeZone = StationNode.zone(config, color: Theme.positive)
         super.init()
@@ -26,7 +26,7 @@ final class StationNode: SKNode {
 
         // The pile sits at the back of the zone, four bundles per layer.
         for index in 0..<24 {
-            let bundle = baker.sprite("bundle", draw: SpriteFactory.bundle)
+            let bundle = baker.sprite("bundle", finish: .figure, draw: SpriteFactory.bundle)
             let column = Double(index % 2), row = Double((index / 2) % 2)
             let ground = config.dropZoneCenter + Vec2(-0.55 + column * 0.62, -0.5 + row * 0.45)
             bundle.position = IsoProjection.point(ground, height: CGFloat(index / 4) * 8)

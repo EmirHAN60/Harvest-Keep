@@ -16,7 +16,7 @@ extension GameSimulation {
     func state(of action: PurchaseAction) -> PurchaseState {
         let isMaxedOut: Bool
         switch action {
-        case .unit: isMaxedOut = units.count >= config.army.capacity
+        case .unit: isMaxedOut = units.count >= armyCapacity
         case .healCastle: isMaxedOut = castleHP >= castleMaxHP
         case .upgradeCastle: isMaxedOut = castleLevel >= config.castle.maxLevel
         }

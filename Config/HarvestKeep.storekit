@@ -1,0 +1,196 @@
+{
+  "identifier" : "7C1D5A20",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "6500000001",
+      "localizations" : [
+        {
+          "description" : "80 gems for skills and last stand help.",
+          "displayName" : "80 gems",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Yetenekler ve son direniş için 80 mücevher.",
+          "displayName" : "80 mücevher",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.gems.handful",
+      "referenceName" : "Handful of gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6500000002",
+      "localizations" : [
+        {
+          "description" : "450 gems for skills and last stand help.",
+          "displayName" : "450 gems",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Yetenekler ve son direniş için 450 mücevher.",
+          "displayName" : "450 mücevher",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.gems.pouch",
+      "referenceName" : "Pouch of gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "6500000003",
+      "localizations" : [
+        {
+          "description" : "1000 gems for skills and last stand help.",
+          "displayName" : "1,000 gems",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Yetenekler ve son direniş için 1000 mücevher.",
+          "displayName" : "1000 mücevher",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.gems.chest",
+      "referenceName" : "Chest of gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "14.99",
+      "familyShareable" : false,
+      "internalID" : "6500000004",
+      "localizations" : [
+        {
+          "description" : "1650 gems for skills and last stand help.",
+          "displayName" : "1,650 gems",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Yetenekler ve son direniş için 1650 mücevher.",
+          "displayName" : "1650 mücevher",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.gems.vault",
+      "referenceName" : "Vault of gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "29.99",
+      "familyShareable" : false,
+      "internalID" : "6500000005",
+      "localizations" : [
+        {
+          "description" : "3600 gems for skills and last stand help.",
+          "displayName" : "3,600 gems",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Yetenekler ve son direniş için 3600 mücevher.",
+          "displayName" : "3600 mücevher",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.gems.treasury",
+      "referenceName" : "Treasury of gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "3.99",
+      "familyShareable" : false,
+      "internalID" : "6500000006",
+      "localizations" : [
+        {
+          "description" : "No more ads between runs.",
+          "displayName" : "Remove ads",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Oyunlar arasında reklam çıkmaz.",
+          "displayName" : "Reklamları kaldır",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.removeads",
+      "referenceName" : "Remove Ads",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6500000007",
+      "localizations" : [
+        {
+          "description" : "A festive look for your farmer.",
+          "displayName" : "Festival farmer",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Çiftçin için şenlik görünümü.",
+          "displayName" : "Şenlik çiftçisi",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.skin.farmer",
+      "referenceName" : "Festival farmer",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6500000008",
+      "localizations" : [
+        {
+          "description" : "A snowy look for your castle.",
+          "displayName" : "Frost castle",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Kalen için karlı bir görünüm.",
+          "displayName" : "Buz kalesi",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.skin.castle",
+      "referenceName" : "Frost castle",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "6500000009",
+      "localizations" : [
+        {
+          "description" : "Festival farmer and Frost castle.",
+          "displayName" : "Skin bundle",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Şenlik çiftçisi ve Buz kalesi.",
+          "displayName" : "Görünüm paketi",
+          "locale" : "tr"
+        }
+      ],
+      "productID" : "com.example.harvestkeep.skin.bundle",
+      "referenceName" : "Skin bundle",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 2,
+    "minor" : 0
+  }
+}
